@@ -58,7 +58,7 @@ export function renderCalendarView(container, { habitId }) {
           <h1 class="habit-hero-title">${escapeHtml(habit.name)}</h1>
           <div class="habit-hero-badges">
             <span class="habit-hero-badge">${meta}</span>
-            ${streak > 0 ? `<span class="habit-hero-badge">🔥 ${streak} дн. подряд</span>` : ""}
+            ${streak > 0 ? `<span class="habit-hero-badge">${streak} дн. подряд</span>` : ""}
             ${completed && !habit.deletedAt ? `<span class="habit-hero-badge">Завершена</span>` : ""}
             ${habit.deletedAt ? `<span class="habit-hero-badge">Удалена — доступна только для просмотра</span>` : ""}
           </div>

@@ -2,56 +2,64 @@
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
   /* Sky, not part of the SVG: a soft glow near the summit (radial, first
    * layer so it sits on top) over a 3-stop gradient — mint/blue-green at
    * the foot warming to a golden-peach haze near the top. */
   background:
-    radial-gradient(ellipse 70% 35% at 50% 6%, var(--mountain-sky-glow), transparent 70%),
-    linear-gradient(to top, var(--mountain-sky-bottom), var(--mountain-sky-mid) 55%, var(--mountain-sky-top));
+    radial-gradient(ellipse 70% 35% at 50% 6%, var(--stage-sky-glow), transparent 70%),
+    linear-gradient(to top, var(--stage-sky-bottom), var(--stage-sky-mid) 55%, var(--stage-sky-top));
 }
 
 .mountain-svg {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 5 / 6;
 }
 
 /* Gradient stop colors for #mountainBodyGradient/#treeGradient
  * (js/mountainSvg.js) — kept in CSS rather than inlined on the <stop>
  * elements, same convention as every other fill in this file. */
 .mountain-gradient-stop--grass {
-  stop-color: var(--mountain-base);
+  stop-color: var(--stage-base);
 }
 
 .mountain-gradient-stop--forest {
-  stop-color: var(--mountain-forest);
+  stop-color: var(--stage-forest);
 }
 
 .mountain-gradient-stop--rock {
-  stop-color: var(--mountain-rocks);
+  stop-color: var(--stage-rocks);
 }
 
 .mountain-gradient-stop--snow-tint {
-  stop-color: var(--mountain-summit-dark);
+  stop-color: var(--stage-summit-dark);
 }
 
 .mountain-gradient-stop--snow {
-  stop-color: var(--mountain-summit);
+  stop-color: var(--stage-summit);
 }
 
 .mountain-gradient-stop--tree-base {
-  stop-color: var(--mountain-forest-dark);
+  stop-color: var(--stage-forest-dark);
 }
 
 .mountain-gradient-stop--tree-tip {
-  stop-color: var(--mountain-forest);
+  stop-color: var(--stage-forest);
 }
 
 /* The whole silhouette, one smooth fill (grass -> forest -> rock -> snow)
  * instead of four flat stacked bands — no hard seams between zones. */
+/* The artwork supplies terrain detail beneath the live SVG layers. */
+.mountain-landscape {
+  filter: var(--mountain-art-filter);
+}
+
 .mountain-body {
   fill: url(#mountainBodyGradient);
+  opacity: 0.19;
 }
 
 .mountain-tree {
@@ -241,19 +249,20 @@
 }
 
 .mountain-grass {
-  fill: var(--mountain-base-dark);
+  fill: var(--stage-base-dark);
   opacity: 0.85;
 }
 
 .mountain-trail {
   fill: none;
-  stroke: #fff8e6;
-  stroke-width: 2.5;
+  stroke: #FEF3CF;
+  stroke-width: 2.8;
   stroke-linecap: round;
-  stroke-dasharray: 2 11;
+  stroke-dasharray: 3 8;
   /* Noticeably paler than the walked portion below, so "done" vs "left to
    * go" reads at a glance. */
-  opacity: 0.55;
+  opacity: 0.76;
+  filter: drop-shadow(0 1px 1.3px #393622);
 }
 
 /* The portion of the trail already walked — progress is shown purely by
@@ -262,10 +271,10 @@
  * stronger, more visibly "glowing" gold than a single small blur gives. */
 .mountain-trail-walked {
   fill: none;
-  stroke: #f7c948;
-  stroke-width: 4.5;
+  stroke: #FFF0BD;
+  stroke-width: 4.2;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 4px rgba(247, 201, 72, 0.75)) drop-shadow(0 0 11px rgba(247, 201, 72, 0.4));
+  filter: drop-shadow(0 1px 2px #483717);
 }
 
 /* Only takes effect while the mountain screen stays mounted and gets
@@ -286,8 +295,7 @@
 }
 
 .milestone {
-  opacity: 0.32;
-  filter: grayscale(1);
+  opacity: 0.85;
   transition: opacity 0.3s ease;
 }
 
@@ -297,30 +305,21 @@
 }
 
 .milestone-icon {
-  font-size: 18px;
-  text-anchor: middle;
-  dominant-baseline: central;
+  fill: #FFF0BD;
+  stroke: #51482B;
+  stroke-width: 0.7;
 }
 
 .milestone-label {
   font-family: var(--font-display);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   text-anchor: middle;
   fill: var(--mountain-label-fill);
   paint-order: stroke;
-  /* Fixed dark fill + fixed pale halo (--mountain-label-fill/-halo, NOT
-   * the theme-flipping --color-text/--color-bg) -- the mountain behind
-   * these labels is now always the light-mode sky/slopes regardless of
-   * theme, so the labels stay the same fixed pair that already reads
-   * clearly against it, instead of following the surrounding UI's theme. */
   stroke: var(--mountain-label-halo);
-  stroke-width: 2.5px;
+  stroke-width: 3px;
   stroke-linejoin: round;
-  /* Extra soft shadow under the halo-stroked text itself — most
-   * milestones sit above the ridge line, over the sky rather than the
-   * mountain body, so the higher ones (near the now-warm peach summit
-   * sky) get an extra contrast cushion on top of the stroke. */
   filter: drop-shadow(0 1px 1.5px rgba(12, 20, 15, 0.3));
 }
 
@@ -331,27 +330,27 @@
 }
 
 .milestone-dot {
-  fill: #fff8e6;
-  stroke: var(--mountain-forest-dark);
+  fill: #DEDAC0;
+  stroke: var(--stage-forest-dark);
   stroke-width: 1;
 }
 
 .summit-flagpole {
-  stroke: #6b7280;
+  stroke: #FCF0C6;
   stroke-width: 2.5;
   stroke-linecap: round;
 }
 
 .summit-flag {
-  fill: #d9463f;
-  stroke: #a8322c;
+  fill: #F2DA94;
+  stroke: #614F27;
   stroke-width: 1;
   stroke-linejoin: round;
 }
 
 .milestone-label--success {
   font-family: var(--font-display);
-  fill: #f2c14e;
+  fill: var(--mountain-label-fill);
   font-weight: 700;
   font-size: 12px;
   text-anchor: end;
@@ -385,25 +384,27 @@
 
 .mountain-progress-caption {
   position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  background: rgba(255, 255, 255, 0.85);
-  color: #1f2d24;
-  font-weight: 700;
-  font-size: 12px;
-  padding: 6px 10px;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  padding: 7px 12px;
   border-radius: var(--radius-round);
-  box-shadow: var(--shadow-sm);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .mountain-progress-caption {
-    background: rgba(24, 34, 32, 0.85);
-    color: var(--color-text);
-  }
+.mountain-vegetation {
+  opacity: 0.30;
 }
 
-:root[data-theme="dark"] .mountain-progress-caption {
-  background: rgba(24, 34, 32, 0.85);
-  color: var(--color-text);
+.mountain-cloud {
+  opacity: 0.28;
+}
+
+.milestone--reached .milestone-dot {
+  fill: #FFF0BD;
+  stroke-width: 2;
 }

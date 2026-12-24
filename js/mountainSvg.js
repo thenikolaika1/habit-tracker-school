@@ -34,11 +34,11 @@ const RIDGE = [
 // it's always a straight, vertical flag rather than a font glyph that can
 // render tilted.
 export const MILESTONES = [
-  { p: 0.1, icon: "👣", label: "Первые шаги" },
-  { p: 0.35, icon: "👣", label: "Продолжай!" },
-  { p: 0.6, icon: "👣", label: "Половина пути уже пройдена!" },
+  { p: 0.1, icon: "steps", label: "Первые шаги" },
+  { p: 0.35, icon: "steps", label: "Продолжай!" },
+  { p: 0.6, icon: "steps", label: "Половина пути уже пройдена!" },
   { p: 0.85, icon: null, label: "Ты почти сделал это!" },
-  { p: 1.0, icon: null, label: "Success", isSummit: true },
+  { p: 1.0, icon: null, label: "Вершина", isSummit: true },
 ];
 
 // A fixed pixel cushion added on top of approxRidgeY()'s reading, to
@@ -640,7 +640,12 @@ function milestoneMarkup(overallProgress) {
 
     let iconMarkup = "";
     if (m.isSummit) iconMarkup = summitFlagMarkup(stemY);
-    else if (m.icon) iconMarkup = `<text class="milestone-icon" x="0" y="${iconY}">${m.icon}</text>`;
+    else if (m.icon) {
+      iconMarkup = `<g class="milestone-icon" transform="translate(0,${iconY})">
+        <path d="M-4 5c-1 0-3-3-3-5s1-3 2-3 3 3 3 5-1 3-2 3Zm8-3C3 2 2 1 2-1s2-5 3-5 2 1 2 3S5 2 4 2Z"/>
+        <circle cx="-6" cy="-5" r="1.3"/><circle cx="6" cy="-8" r="1.3"/>
+      </g>`;
+    }
 
     return `
       <g class="${groupClasses}" data-milestone-index="${i}" transform="translate(${x},${y})">
@@ -663,7 +668,7 @@ export function buildMountainSvg(overallProgress) {
   const { walkedD, remainingD } = buildProgressTrailPaths(overallProgress);
 
   return `
-    <svg class="mountain-svg" viewBox="0 0 400 600" role="img" aria-label="Гора прогресса">
+    <svg class="mountain-svg" viewBox="0 0 400 600" preserveAspectRatio="none" role="img" aria-label="Гора прогресса">
       <defs>
         <clipPath id="mountainClip">
           <path d="${silhouetteD}" />
@@ -691,14 +696,14 @@ export function buildMountainSvg(overallProgress) {
           <stop class="mountain-gradient-stop mountain-gradient-stop--tree-tip" offset="100%" />
         </linearGradient>
       </defs>
+      <image class="mountain-landscape" href="./assets/olive-ridge.webp" width="414" height="600" preserveAspectRatio="none" />
       ${cloudsMarkup()}
       ${birdsMarkup()}
       <g clip-path="url(#mountainClip)">
         <rect class="mountain-body" x="0" y="0" width="400" height="600" />
       </g>
       ${fogMarkup()}
-      ${grassMarkup()}
-      ${treesMarkup()}
+      <g class="mountain-vegetation">${grassMarkup()}${treesMarkup()}</g>
       <path class="mountain-trail" d="${remainingD || `M${RIDGE[ridgeIndexOf(1)].x},${RIDGE[ridgeIndexOf(1)].y}`}" style="${remainingD ? "" : "display:none;"}" />
       <path class="mountain-trail-walked" d="${walkedD}" />
       ${milestoneMarkup(overallProgress)}

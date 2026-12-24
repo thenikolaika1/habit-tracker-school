@@ -14,6 +14,7 @@ body {
   font-family: var(--font-sans);
   background: var(--color-bg);
   color: var(--color-text);
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   overflow: hidden; /* the document itself never scrolls — only #view-container does */
 }
@@ -69,7 +70,7 @@ a:visited {
 }
 
 .app-shell {
-  max-width: 480px;
+  max-width: var(--app-width);
   margin: 0 auto;
   width: 100%;
   height: 100%;
@@ -88,7 +89,7 @@ a:visited {
 }
 
 .view {
-  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-6) var(--space-4);
+  padding: calc(23px + env(safe-area-inset-top)) clamp(14px, 4.6vw, 22px) 36px;
 }
 
 /* Plays once per actual navigation (tab switch, opening a habit's
@@ -101,7 +102,7 @@ a:visited {
  * keeps each child at its "from" state during its own delay instead of
  * flashing at full opacity before its turn. */
 #view-container.view-transition .view > * {
-  animation: view-fade-in 320ms ease-out backwards;
+  animation: view-fade-in 220ms ease-out backwards;
 }
 
 #view-container.view-transition .view > *:nth-child(1) {
@@ -109,19 +110,19 @@ a:visited {
 }
 
 #view-container.view-transition .view > *:nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 25ms;
 }
 
 #view-container.view-transition .view > *:nth-child(3) {
-  animation-delay: 80ms;
+  animation-delay: 50ms;
 }
 
 #view-container.view-transition .view > *:nth-child(4) {
-  animation-delay: 120ms;
+  animation-delay: 75ms;
 }
 
 #view-container.view-transition .view > *:nth-child(n + 5) {
-  animation-delay: 160ms;
+  animation-delay: 100ms;
 }
 
 @keyframes view-fade-in {
@@ -150,25 +151,14 @@ a:visited {
   gap: var(--space-2);
 }
 
-/* Every screen's header (Испытания/Привычки/Прогресс/Достижения/
- * Настройки — all five wrap their <h1> in .view-header, some additionally
- * in their own .challenges-title/.habits-title div, which is now just a
- * structural wrapper with no styling of its own) shares this same bold,
- * light-to-saturated green gradient fill — the same accent tokens as
- * .btn-primary/.fab (var(--color-accent) -> var(--color-accent-dark)), so
- * every section header echoes the app's own green identity identically,
- * not just Испытания/Привычки. Only existing palette tokens — no new
- * colors. */
 .view-header h1 {
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--color-accent-dark); /* fallback if background-clip: text isn't supported */
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-size: clamp(35px, 9.5vw, 44px);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.046em;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
 .mountain-month-subtitle {
@@ -185,13 +175,10 @@ a:visited {
 .progress-month-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
+  margin-top: 8px;
 }
 
-/* Deliberately not the same 22px gradient-text treatment as .view-header
- * h1 just above it -- two stacked headline-weight gradients would compete
- * for attention. A solid accent color at subtitle scale keeps "Прогресс"
- * as the one big heading. */
 .progress-month-nav-label {
   font-size: 15px;
   font-weight: 700;
@@ -203,11 +190,11 @@ a:visited {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: var(--color-surface-alt);
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-accent-dark);
   transition: transform 180ms ease, opacity 180ms ease;
 }
@@ -260,10 +247,15 @@ a:visited {
 
 @media (min-width: 640px) {
   body {
-    background: var(--color-surface-alt);
+    background: var(--color-canvas);
   }
 
   .app-shell {
     box-shadow: var(--shadow-md);
   }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

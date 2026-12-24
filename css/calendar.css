@@ -4,27 +4,26 @@
  * screen's cross-habit month calendar still uses them. */
 .habit-hero {
   position: relative;
-  /* Bleeds to the screen edges by canceling .view's own padding, so the
-   * banner reads as a full-width photo like the reference instead of an
-   * inset card. Taller than a typical 16:9 banner (closer to the
-   * reference's near-portrait hero) so the photo dominates the top of the
-   * screen instead of reading as a strip. */
-  margin: calc(-1 * (var(--space-4) + env(safe-area-inset-top))) calc(-1 * var(--space-4)) var(--space-4);
-  aspect-ratio: 4 / 5;
+  width: 100%;
+  margin-bottom: var(--space-5);
+  min-height: 208px;
+  aspect-ratio: 1.64;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
   overflow: hidden;
   background: var(--stage-base);
 }
 
 .habit-hero-back {
   position: absolute;
-  top: calc(var(--space-3) + env(safe-area-inset-top));
+  top: var(--space-3);
   left: var(--space-3);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--color-ink);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-accent-dark);
   font-size: 20px;
   font-weight: 700;
   display: flex;
@@ -43,9 +42,11 @@
 
 .habit-hero-title {
   font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
   color: #ffffff;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
@@ -217,8 +218,9 @@
 
 .calendar-weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-bottom: var(--space-2);
+  gap: 4px;
 }
 
 .calendar-weekdays span {
@@ -238,7 +240,7 @@
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   touch-action: pan-y;
   user-select: none;
@@ -254,10 +256,9 @@
 .calendar-day {
   width: 100%;
   height: 100%;
-  border-radius: var(--radius-lg);
-  border: none;
-  background: linear-gradient(160deg, var(--color-surface), var(--color-surface-alt));
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-alt);
   font-size: 14px;
   font-weight: 600;
   color: var(--color-text);
@@ -318,8 +319,10 @@
 
 /* Selected AND today at once: keep today's green tint, layer the
  * selection ring on top so both states stay legible. */
-.calendar-day.is-today.is-selected {
-  box-shadow: inset 0 0 0 2px var(--color-accent-dark), var(--shadow-md);
+.calendar-day.is-today.is-selected,
+.calendar-day.is-done.is-selected {
+  background: var(--color-accent);
+  box-shadow: inset 0 0 0 2px var(--color-accent-contrast);
 }
 
 .calendar-day.is-done {
@@ -379,8 +382,7 @@
   }
 
   .calendar-day:not(:disabled):hover {
-    transform: scale(1.06);
-    box-shadow: var(--shadow-md);
+    border-color: var(--color-accent);
   }
 
   .calendar-day.is-done:not(:disabled):hover {
@@ -392,4 +394,17 @@
  * matching the hover scale-up above in spirit. */
 .calendar-day:not(:disabled):active {
   transform: scale(0.94);
+}
+
+.progress-calendar {
+  margin-top: var(--space-5);
+  padding: clamp(10px, 3.6vw, 16px);
+}
+
+.progress-calendar > .section-heading {
+  margin-top: 0;
+}
+
+.view--habit-detail .habit-hero-photo {
+  height: 100%;
 }

@@ -153,7 +153,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
         ${buildMountainSvg(viewedData.overallProgress)}
       </div>
 
-      <div id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
+      <div class="card progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
 
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
 
@@ -357,7 +357,7 @@ function todayListHtml(stats, tKey) {
             ${avatar}
             <div class="today-item-body">
               <div class="today-item-name">${escapeHtml(habit.name)}</div>
-              <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : "Отметьте сегодня"}</div>
+              <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : "Отметьте сегодня"}</div>
             </div>
             <button type="button" class="${checkClass}" data-action="toggle">${done ? "✓" : ""}</button>
           </li>`;
@@ -367,7 +367,7 @@ function todayListHtml(stats, tKey) {
           ${avatar}
           <div class="today-item-body">
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
-            <div class="today-item-streak">${currentStreak > 0 ? `🔥 ${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
+            <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
           </div>
           <input class="today-item-input" type="number" min="0" inputmode="numeric" data-action="number" value="${typeof value === "number" ? value : ""}" placeholder="0" />
           <button type="button" class="${checkClass}" data-action="toggle" aria-hidden="true">${done ? "✓" : ""}</button>

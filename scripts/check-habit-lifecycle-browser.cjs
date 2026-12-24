@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked school-scoped v51 fixture to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v54) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -30,7 +30,7 @@ const legacySave = {
 const root = join(__dirname, "..");
 const mimeTypes = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg",
+  ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
 };
 
 function makeServer() {
@@ -146,7 +146,7 @@ async function checkLifecycle(browser, base, profile, label) {
     await newDay.click();
     await page.locator("#day-toggle").click();
     await page.locator("#day-detail-save").click();
-    await page.locator(".habit-hero-badges").getByText("🔥 1 дн. подряд").waitFor();
+    await page.locator(".habit-hero-badges").getByText("1 дн. подряд").waitFor();
     await page.getByRole("button", { name: "Предыдущий месяц" }).click();
     assert.equal(await page.locator('.day-pill[data-date-key="2026-11-29"]').isDisabled(), true);
 
@@ -220,7 +220,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v54"));
+    assert.ok(initial.names.includes("habit-tracker-school-v55"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -248,24 +248,31 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     useRoot(legacyRoot);
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v51"]);
+    const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
+    assert.match(previousCache, /^habit-tracker-school-v5[1-4]$/);
+    assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
-    await page.getByText(/Habit Mountain 2\.0 —/).waitFor();
+    await page.locator("#theme-picker").waitFor();
     useRoot(root);
     const reloaded = page.waitForEvent("load");
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
     await reloaded;
-    await page.getByText(/Habit Mountain 2\.1 —/).waitFor();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(244, 234, 220)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v54"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v55"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
     await page.reload();
+    const landscapeAvailable = await page.evaluate(async () => {
+      const response = await fetch("./assets/olive-ridge.webp");
+      return response.ok && response.headers.get("Content-Type") === "image/webp";
+    });
+    assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log("PASS installed v51 upgraded in place to v54, preserved data and worked offline");
+    console.log(`PASS installed ${previousCache} upgraded to v55, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();

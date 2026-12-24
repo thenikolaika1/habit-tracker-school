@@ -18,6 +18,7 @@
 //    over it, so a real click reaches the real target natively, no
 //    pointer-events trickery needed.
 import { loadState, saveState } from "../state/storage.js";
+import { iconProgress, iconAchievements } from "../illustrations.js";
 import { openModal } from "./modal.js";
 
 const SPOTLIGHT_PADDING = 8;
@@ -115,10 +116,10 @@ function mountWelcome() {
   if (!root) return;
   root.innerHTML = `
     <div class="onboarding-welcome">
-      <p class="onboarding-welcome-emoji">🏔️</p>
+      <span class="onboarding-emblem" aria-hidden="true">${iconProgress()}</span>
       <h1 class="onboarding-welcome-title">Готов покорить вершину?</h1>
       <p class="onboarding-welcome-subtitle">Habit Mountain превращает привычки в настоящее восхождение: выполняй испытания, собирай награды и наблюдай, как растёт твоя гора.</p>
-      <button type="button" class="onboarding-welcome-cta" id="onboarding-start-btn">Начать восхождение 🚀</button>
+      <button type="button" class="onboarding-welcome-cta" id="onboarding-start-btn">Начать восхождение</button>
       <button type="button" class="onboarding-welcome-skip" id="onboarding-welcome-skip-btn">Пропустить обучение</button>
     </div>
   `;
@@ -259,9 +260,9 @@ function showCompletion() {
   root.innerHTML = `
     <div class="onboarding-completion-backdrop"></div>
     <div class="onboarding-completion">
-      <p class="onboarding-completion-emoji">🎉</p>
+      <span class="onboarding-emblem" aria-hidden="true">${iconAchievements()}</span>
       <h2 class="onboarding-completion-title">Готово!</h2>
-      <p class="onboarding-completion-text">Теперь ты знаешь, где что искать — все разделы открыты. Гора уже ждёт восхождения 🏔️</p>
+      <p class="onboarding-completion-text">Теперь ты знаешь, где что искать — все разделы открыты. Гора уже ждёт восхождения.</p>
       <p class="onboarding-completion-hint">Если захочешь пройти тур ещё раз — Настройки → «Показать обучение заново».</p>
       <button type="button" class="btn btn-primary btn-block" id="onboarding-finish-btn">Отлично!</button>
     </div>
