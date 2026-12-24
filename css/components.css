@@ -1,3 +1,8 @@
+/* ---------- Tab bar ----------
+ * A normal flow element at the bottom of the #app flex column (see
+ * base.css) — not position:fixed, so it can't be knocked off the
+ * viewport by an ancestor transform; it's just always the last thing in
+ * a full-height column whose only scrolling region is #view-container. */
 .tabbar {
   flex-shrink: 0;
   z-index: var(--z-tabbar);
@@ -10,10 +15,9 @@
 
 .tabbar-inner {
   width: 100%;
-  max-width: 620px;
+  max-width: 480px;
   display: flex;
   height: var(--tabbar-height);
-  padding: 5px 6px;
 }
 
 .tab-item {
@@ -23,8 +27,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  border-radius: var(--radius-md);
+  gap: 2px;
   background: none;
   border: none;
   color: var(--color-text-muted);
@@ -52,7 +55,6 @@
 }
 
 .tab-item.is-active {
-  background: var(--color-accent-soft);
   color: var(--color-accent-dark);
 }
 
@@ -62,10 +64,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: 1px solid transparent;
+  border: none;
   border-radius: var(--radius-md);
-  padding: 10px 15px;
-  min-height: 44px;
+  padding: 12px 18px;
   font-weight: 600;
   font-size: 15px;
   background: var(--color-surface-alt);
@@ -74,7 +75,7 @@
 }
 
 .btn-primary {
-  background: var(--color-accent);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
   color: var(--color-accent-contrast);
 }
 
@@ -91,13 +92,33 @@
   width: 100%;
 }
 
-.add-habit {
-  flex-shrink: 0;
+.fab {
+  position: fixed;
+  right: calc(var(--space-5) + max(0px, (100% - 480px) / 2));
+  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  /* Fixed white, not var(--color-accent-contrast) — that token flips to a
+   * near-black (#08130f) in the dark theme (meant for text on the lighter
+   * dark-theme accent green elsewhere, e.g. .btn-primary), which made the
+   * "+" nearly invisible against this button's gradient in dark mode. */
+  color: #ffffff;
+  font-size: 28px;
+  line-height: 1; /* the "+" glyph's own line box otherwise pushes it a
+    couple px off the flex-centered geometric center of the circle */
+  border: none;
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-tabbar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 180ms ease, background 180ms ease;
 }
 
-.add-habit-plus {
-  font-size: 21px;
-  line-height: 1;
+.fab:active {
+  background: var(--color-accent-dark);
 }
 
 /* ---------- Cards ---------- */
@@ -119,92 +140,90 @@
   gap: var(--space-3);
 }
 
-/* A common card frame for habits, challenges and achievement attempts. */
+/* ---------- Illustrated "media" card shell ----------
+ * Shared shell for .habit-card, .challenge-card and .achievement-card: a
+ * themed hero illustration fills the card as a background, a bottom scrim
+ * carries white text over it, and small absolutely-positioned controls
+ * (a status badge, an edit/back button) sit on top — the same "photo
+ * banner" language already established by .popular-habit-card, reused at
+ * a wider/shorter aspect ratio for a single-column list instead of a
+ * carousel. (.popular-habit-card keeps its own already-shipped, already-
+ * tested rules rather than being retrofitted onto this shell.) */
 .media-card {
   position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
+  display: block;
   width: 100%;
-  min-width: 0;
   overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   text-align: left;
   cursor: pointer;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: transform 180ms ease, box-shadow 180ms ease;
 }
 
-.media-card-image {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  aspect-ratio: 2.25;
-  background: var(--color-accent-soft);
-}
-
-.media-card-image .habit-hero-svg {
+.media-card .habit-hero-svg {
   position: absolute;
   inset: 0;
 }
 
 .media-card-scrim {
-  padding: 14px 16px 16px;
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.82), rgba(12, 23, 16, 0));
+  color: #ffffff;
 }
 
 .media-card-title {
-  font-size: 17px;
-  font-weight: 680;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+  line-height: 1.25;
 }
 
 .media-card-meta {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  line-height: 1.45;
-  margin-top: 4px;
-}
-
-.media-card-badge,
-.media-card-icon-btn {
-  position: absolute;
-  top: 10px;
-  z-index: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  margin-top: 2px;
 }
 
 .media-card-badge {
-  right: 10px;
-  border-radius: var(--radius-round);
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
 }
 
 .media-card-badge--left {
   right: auto;
-  left: 10px;
+  left: var(--space-2);
 }
 
-.habit-card .media-card-badge,
 .media-card-icon-btn {
-  background: var(--color-surface);
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
   box-shadow: var(--shadow-sm);
+  transition: transform 180ms ease;
 }
 
-.media-card-icon-btn {
-  left: 10px;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  display: grid;
-  place-items: center;
-  color: var(--color-accent-dark);
-  transition: background-color 160ms ease;
-}
-
-.action-icon {
-  width: 20px;
-  height: 20px;
+.habit-card {
+  aspect-ratio: 2.6 / 1;
 }
 
 .empty-state {
@@ -312,7 +331,6 @@
   padding: var(--space-4) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
   z-index: var(--z-modal);
   max-height: 88vh;
-  max-height: 88dvh;
   overflow-y: auto;
   animation: sheet-in 0.18s ease-out;
 }
@@ -344,18 +362,16 @@
 }
 
 .modal-header h2 {
-  font-size: 21px;
-  font-weight: 680;
-  letter-spacing: -0.025em;
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .modal-close {
   background: var(--color-surface-alt);
   border: none;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   font-size: 16px;
   display: flex;
   align-items: center;
@@ -402,7 +418,7 @@
   align-items: center;
   justify-content: center;
   font-size: 40px;
-  background: var(--color-accent);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
 }
 
 .achievement-detail-meta {
@@ -445,7 +461,7 @@
 
 .check-toggle.is-done {
   border-color: var(--color-accent);
-  background: var(--color-accent-soft);
+  background: rgba(47, 158, 110, 0.12);
   color: var(--color-accent-dark);
 }
 
@@ -610,10 +626,9 @@
 
 /* ---------- Section heading ---------- */
 .section-heading {
-  font-size: 18px;
-  font-weight: 660;
-  color: var(--color-text);
-  letter-spacing: -0.02em;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-muted);
   margin: var(--space-5) 0 var(--space-3);
 }
 
@@ -634,19 +649,22 @@
 }
 
 .stat-pill .stat-value {
-  font-size: clamp(20px, 4vw, 30px);
-  font-weight: 680;
-  color: var(--color-accent-dark);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-accent-dark); /* fallback for the rare browser without background-clip: text */
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .stat-pill .stat-label {
-  margin-top: 4px;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--color-text-muted);
-  line-height: 1.3;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* ---------- Today checklist ---------- */
@@ -670,8 +688,8 @@
 }
 
 .today-check {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 2px solid var(--color-accent); /* was var(--color-border) — an unchecked ring stayed neutral gray, reading as disconnected from the app's green identity */
   background: var(--color-surface-alt);
@@ -700,7 +718,7 @@
   }
 
   45% {
-    transform: scale(1.10);
+    transform: scale(1.28);
   }
 
   100% {
@@ -762,6 +780,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.achievement-card {
+  aspect-ratio: 2.2 / 1;
 }
 
 /* An attempt that ran out the month without completing — same card, same
@@ -829,7 +851,7 @@
   align-items: center;
   justify-content: center;
   font-size: 26px;
-  background: var(--color-accent);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
 }
 
 .achievement-tile-body {
@@ -874,24 +896,93 @@
   }
 }
 
+/* ---------- Hover states ----------
+ * Gated to real pointer devices (a mouse) — without this, touchscreens
+ * would leave the tapped element visually "stuck" in its hover state
+ * until the next tap elsewhere (the classic mobile sticky-hover problem),
+ * and this app is used mostly on the phone. Touch feedback stays exactly
+ * as it already was, via the existing :active rules above. Each selector
+ * here reuses colors/shadows from this file's own :active states so hover
+ * reads as an earlier, lighter stage of the same feedback, not a new
+ * visual language; the `transition` that actually animates each of these
+ * properties lives on the element's base rule, above. */
 @media (hover: hover) and (pointer: fine) {
-  .btn:not(.btn-primary):hover,
-  .tab-item:not(.is-active):hover,
-  .modal-close:hover,
-  .media-card-icon-btn:hover,
-  .settings-dropdown-option:hover {
-    background: var(--color-accent-soft);
+  .btn:hover {
+    transform: scale(1.08);
+    box-shadow: var(--shadow-md), 0 8px 20px rgba(var(--color-accent-rgb), 0.4);
   }
 
   .btn-primary:hover {
     background: var(--color-accent-dark);
   }
 
-  .media-card:hover,
-  .popular-habit-card:hover,
+  .btn-danger:hover {
+    background: rgba(217, 83, 79, 0.08);
+  }
+
+  .fab:hover {
+    transform: scale(1.1);
+    box-shadow: var(--shadow-md), 0 8px 20px rgba(var(--color-accent-rgb), 0.5);
+  }
+
+  .media-card:hover {
+    transform: scale(1.02);
+    box-shadow: var(--shadow-md), 0 8px 20px rgba(var(--color-accent-rgb), 0.4);
+  }
+
+  .media-card-icon-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .tab-item:hover {
+    transform: scale(1.1);
+    color: var(--color-accent-dark);
+    box-shadow: 0 8px 20px rgba(var(--color-accent-rgb), 0.35);
+  }
+
+  .modal-close:hover {
+    transform: scale(1.1);
+    background: var(--color-border);
+  }
+
+  .segmented button:not(.is-active):hover {
+    color: var(--color-text);
+  }
+
+  .settings-dropdown-option:hover {
+    background: var(--color-surface-alt);
+  }
+
   .check-toggle:hover {
-    border-color: var(--color-sage);
-    box-shadow: var(--shadow-md);
+    transform: scale(1.02);
+    border-color: var(--color-accent);
+  }
+
+  .stepper button:hover {
+    transform: scale(1.08);
+    background: var(--color-border);
+  }
+
+  .set-row-remove:hover {
+    transform: scale(1.1);
+    color: var(--color-danger);
+  }
+
+  .today-check:hover {
+    transform: scale(1.1);
+  }
+
+  .popular-habit-card:hover {
+    transform: scale(1.04);
+    box-shadow: var(--shadow-md), 0 8px 20px rgba(var(--color-accent-rgb), 0.35);
+  }
+
+  .unit-picker-item:hover {
+    transform: scale(1.04);
+  }
+
+  .settings-toggle:hover {
+    box-shadow: 0 0 0 4px rgba(var(--color-accent-rgb), 0.18);
   }
 }
 
@@ -974,10 +1065,10 @@
   position: relative;
   flex: 0 0 148px;
   width: 148px;
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: none;
   scroll-snap-align: start;
   box-shadow: var(--shadow-sm);
   transition: transform 180ms ease, box-shadow 180ms ease;
@@ -1008,8 +1099,8 @@
 .popular-habit-card-scrim {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 18px 12px 10px;
-  background: linear-gradient(transparent, rgba(15, 25, 19, 0.86));
+  padding: var(--space-4) var(--space-3) var(--space-2);
+  background: linear-gradient(to top, rgba(12, 23, 16, 0.82), rgba(12, 23, 16, 0));
   text-align: left;
 }
 
@@ -1070,22 +1161,40 @@
   gap: var(--space-3);
 }
 
-.challenge-card.is-done {
-  border-color: var(--color-sage);
+.challenge-card {
+  aspect-ratio: 2.2 / 1;
 }
 
-/* A fixed light chip keeps difficulty labels legible over medal photos. */
+.challenge-card.is-done {
+  box-shadow: var(--shadow-sm), 0 0 0 3px var(--color-accent);
+}
+
+/* Difficulty badge (colored dot + label) — an opaque corner badge overlaid
+ * on the photo (top-right, via .media-card-badge), not a translucent line
+ * in the scrim any more: a solid light pill reads clearly regardless of
+ * what's behind it and is a level up in "заметнее" from the old
+ * scrim-text version. Dot colors reuse existing palette tokens rather
+ * than introducing new hex values: green/amber/red already exist as the
+ * accent/warning/danger tokens. */
 .challenge-difficulty-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 6px 11px;
   border-radius: var(--radius-round);
   background: rgba(255, 255, 255, 0.94);
   box-shadow: var(--shadow-sm);
   font-size: 12px;
-  font-weight: 650;
-  color: #18221C;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  /* Fixed dark ink, NOT var(--color-ink) -- this pill's white background
+   * above is deliberately theme-independent (it needs to read against an
+   * arbitrary photo behind it, see comment above), but --color-ink flips
+   * to near-white in dark mode, which made the label nearly invisible
+   * against this same white pill. --standalone below still uses
+   * --color-ink, correctly, since its own background flips with it too. */
+  color: #0c1710;
 }
 
 .challenge-difficulty-dot {
@@ -1185,16 +1294,16 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-dark);
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .settings-row-icon--danger {
-  background: var(--color-surface-alt);
-  color: var(--color-danger);
+  background: linear-gradient(135deg, var(--color-danger), var(--color-danger-dark));
 }
 
 .settings-row-icon-svg {
@@ -1356,149 +1465,4 @@
 .completed-habit-row .btn {
   min-height: 44px;
   flex-shrink: 0;
-}
-
-.tabbar-brand {
-  display: none;
-}
-
-.action-icon,
-.tab-icon {
-  flex-shrink: 0;
-}
-
-.stat-pill {
-  min-width: 0;
-  text-align: left;
-}
-
-.habit-list,
-.challenge-list,
-.achievements-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: var(--space-4);
-}
-
-.achievement-tile {
-  min-width: 0;
-}
-
-.habit-search-field {
-  max-width: 550px;
-}
-
-.view--settings > .settings-row {
-  max-width: 950px;
-}
-
-.settings-row .btn {
-  flex-shrink: 0;
-}
-
-.settings-row:has(.settings-theme-picker) {
-  flex-wrap: wrap;
-}
-
-@media (max-width: 520px) {
-  .settings-theme-picker {
-    width: 100%;
-  }
-
-  .add-habit {
-    padding-inline: 12px;
-    font-size: 13px;
-  }
-
-  .settings-row > .btn {
-    font-size: 13px;
-    padding-inline: 10px;
-  }
-
-  .settings-row-desc,
-  .settings-row-title {
-    overflow-wrap: anywhere;
-  }
-}
-
-@media (max-width: 360px) {
-  .add-habit {
-    width: 44px;
-  }
-
-  .add-habit-label {
-    display: none;
-  }
-}
-
-@media (min-width: 860px) {
-  .tabbar {
-    width: var(--sidebar-width);
-    height: 100%;
-    flex-direction: column;
-    justify-content: start;
-    padding: 28px 14px;
-    border-top: 0;
-    border-right: 1px solid var(--color-border);
-    overflow-y: auto;
-  }
-
-  .tabbar-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 2px 6px 32px;
-    color: var(--color-text);
-    font-size: 16px;
-    font-weight: 720;
-    line-height: 1.2;
-    letter-spacing: -0.035em;
-    white-space: nowrap;
-  }
-
-  .tabbar-brand-mark {
-    flex: 0 0 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    border-radius: 11px;
-    background: var(--color-accent);
-    color: var(--color-accent-contrast);
-  }
-
-  .tabbar-brand-mark svg {
-    width: 23px;
-    height: 23px;
-  }
-
-  .tabbar-inner {
-    display: grid;
-    gap: 6px;
-    height: auto;
-    max-width: none;
-    padding: 0;
-  }
-
-  .tab-item {
-    min-height: 46px;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 10px;
-    padding: 10px 12px;
-    font-size: 14px;
-  }
-
-  .app-toast {
-    bottom: var(--space-5);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-sheet {
-    animation: none;
-  }
-
-  .tab-item, .btn, .media-card, .popular-habit-card, .segmented button {
-    transition: none;
-  }
 }

@@ -38,7 +38,7 @@ export const MILESTONES = [
   { p: 0.35, icon: "👣", label: "Продолжай!" },
   { p: 0.6, icon: "👣", label: "Половина пути уже пройдена!" },
   { p: 0.85, icon: null, label: "Ты почти сделал это!" },
-  { p: 1.0, icon: null, label: "Вершина", isSummit: true },
+  { p: 1.0, icon: null, label: "Success", isSummit: true },
 ];
 
 // A fixed pixel cushion added on top of approxRidgeY()'s reading, to
@@ -663,7 +663,7 @@ export function buildMountainSvg(overallProgress) {
   const { walkedD, remainingD } = buildProgressTrailPaths(overallProgress);
 
   return `
-    <svg class="mountain-svg" viewBox="0 0 400 600" preserveAspectRatio="none" role="img" aria-label="Гора прогресса">
+    <svg class="mountain-svg" viewBox="0 0 400 600" role="img" aria-label="Гора прогресса">
       <defs>
         <clipPath id="mountainClip">
           <path d="${silhouetteD}" />

@@ -3,7 +3,7 @@ import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges
 import { todayParts, monthKey, monthLabel } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
-import { challengeProgressBadge, challengeHeroForId, wirePhotoFallback } from "../illustrations.js";
+import { medalHeaderPhoto, challengeProgressBadge, challengeHeroForId, wirePhotoFallback } from "../illustrations.js";
 
 export function renderChallengesView(container) {
   const { newlyCompletedChallenges, monthStats } = getAppStats();
@@ -28,10 +28,12 @@ export function renderChallengesView(container) {
     <section class="view">
       <div class="view-header">
         <div class="challenges-title">
-          <h1>Испытания</h1>
+          <h1>Испытай себя!</h1>
           <p class="mountain-month-subtitle">Испытания за ${monthLabel(t.year, t.month)} · обновляются 1-го числа</p>
         </div>
       </div>
+
+      <div class="illustration-frame">${medalHeaderPhoto()}</div>
 
       <div class="challenge-list">
         ${active.map((c) => challengeCardHtml(c, isChallengeDoneThisMonth(c.id, currentMonthKey), monthStats, currentMonthKey)).join("")}
@@ -61,7 +63,7 @@ function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
   const diff = DIFFICULTY_META[challenge.difficulty];
   return `
     <div class="challenge-card media-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
-      <div class="media-card-image">${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, activeMonthKey))}</div>
+      ${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, activeMonthKey))}
       <span class="media-card-badge">${challengeProgressBadge({ pct, done })}</span>
       <span class="media-card-badge media-card-badge--left challenge-difficulty-badge ${diff.className}">
         <span class="challenge-difficulty-dot"></span>${diff.label}

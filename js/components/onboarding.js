@@ -142,7 +142,7 @@ function mountSpotlight() {
     <div class="onboarding-scrim-band" data-band="right"></div>
     <div class="onboarding-spotlight-ring"></div>
     <div class="onboarding-tooltip">
-      <p class="onboarding-tooltip-text">Выбери любой раздел меню, чтобы начать знакомство с приложением.</p>
+      <p class="onboarding-tooltip-text">Нажми на любую вкладку внизу — необязательно по порядку, выбирай сам.</p>
     </div>
     <button type="button" class="onboarding-skip-btn">Пропустить</button>
   `;
@@ -308,19 +308,16 @@ function applyTooltip(rect) {
   const vw = window.innerWidth;
   const tw = dom.tooltip.offsetWidth;
   const th = dom.tooltip.offsetHeight;
+  const spaceAbove = rect.top;
 
-  const gap = SPOTLIGHT_PADDING + 12;
-  const spaceRight = vw - rect.right;
-  const beside = spaceRight >= tw + gap + 12;
+  // The tab bar sits at the very bottom of the screen -- there's rarely
+  // room below it, so the tooltip always goes above it (unlike the old
+  // per-step tour, which could point at a target anywhere on screen).
+  let top = rect.top - SPOTLIGHT_PADDING - 12 - th;
+  top = Math.max(12, Math.min(top, spaceAbove - 12));
 
-  const candidateTop = beside
-    ? rect.top
-    : rect.top - th - gap;
-  const top = Math.max(12, Math.min(candidateTop, vh - th - 12));
-  const candidateLeft = beside
-    ? rect.right + gap
-    : rect.left + (rect.width - tw) / 2;
-  const left = Math.max(12, Math.min(candidateLeft, vw - tw - 12));
+  let left = rect.left + rect.width / 2 - tw / 2;
+  left = Math.max(12, Math.min(left, vw - tw - 12));
 
   dom.tooltip.style.top = `${top}px`;
   dom.tooltip.style.left = `${left}px`;

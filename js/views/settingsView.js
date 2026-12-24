@@ -4,7 +4,7 @@ import { openConfirm } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
 import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
-import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
+import { gearIllustration, iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
 const APP_VERSION = "2.1";
 
@@ -25,10 +25,12 @@ export function renderSettingsView(container) {
     .sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 
   container.innerHTML = `
-    <section class="view view--settings">
+    <section class="view">
       <div class="view-header">
         <h1>Настройки</h1>
       </div>
+
+      <div class="illustration-frame illustration-frame--accent">${gearIllustration()}</div>
 
       <h3 class="section-heading">Оформление</h3>
       <div class="card settings-row">

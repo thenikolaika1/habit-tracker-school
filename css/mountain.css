@@ -2,8 +2,7 @@
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
   /* Sky, not part of the SVG: a soft glow near the summit (radial, first
    * layer so it sits on top) over a 3-stop gradient — mint/blue-green at
    * the foot warming to a golden-peach haze near the top. */
@@ -15,7 +14,7 @@
 .mountain-svg {
   display: block;
   width: 100%;
-  height: clamp(345px, 105vw, 530px);
+  height: auto;
 }
 
 /* Gradient stop colors for #mountainBodyGradient/#treeGradient
@@ -263,10 +262,10 @@
  * stronger, more visibly "glowing" gold than a single small blur gives. */
 .mountain-trail-walked {
   fill: none;
-  stroke: #E9C574;
+  stroke: #f7c948;
   stroke-width: 4.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 2px rgba(24, 34, 28, 0.45));
+  filter: drop-shadow(0 0 4px rgba(247, 201, 72, 0.75)) drop-shadow(0 0 11px rgba(247, 201, 72, 0.4));
 }
 
 /* Only takes effect while the mountain screen stays mounted and gets
@@ -287,8 +286,8 @@
 }
 
 .milestone {
-  opacity: 0.65;
-  filter: saturate(0.35);
+  opacity: 0.32;
+  filter: grayscale(1);
   transition: opacity 0.3s ease;
 }
 
@@ -305,14 +304,24 @@
 
 .milestone-label {
   font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 9px;
+  font-weight: 700;
   text-anchor: middle;
   fill: var(--mountain-label-fill);
   paint-order: stroke;
+  /* Fixed dark fill + fixed pale halo (--mountain-label-fill/-halo, NOT
+   * the theme-flipping --color-text/--color-bg) -- the mountain behind
+   * these labels is now always the light-mode sky/slopes regardless of
+   * theme, so the labels stay the same fixed pair that already reads
+   * clearly against it, instead of following the surrounding UI's theme. */
   stroke: var(--mountain-label-halo);
-  stroke-width: 2px;
+  stroke-width: 2.5px;
   stroke-linejoin: round;
+  /* Extra soft shadow under the halo-stroked text itself — most
+   * milestones sit above the ridge line, over the sky rather than the
+   * mountain body, so the higher ones (near the now-warm peach summit
+   * sky) get an extra contrast cushion on top of the stroke. */
+  filter: drop-shadow(0 1px 1.5px rgba(12, 20, 15, 0.3));
 }
 
 .milestone-stem {
@@ -365,7 +374,7 @@
 }
 
 .milestone--summit.milestone--reached {
-  animation: summit-glow 2.2s ease-in-out 2;
+  animation: summit-glow 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -376,73 +385,25 @@
 
 .mountain-progress-caption {
   position: absolute;
-  z-index: 1;
-  top: 14px;
-  left: 14px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  font-weight: 650;
+  top: var(--space-3);
+  left: var(--space-3);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1f2d24;
+  font-weight: 700;
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  padding: 6px 11px;
+  padding: 6px 10px;
   border-radius: var(--radius-round);
+  box-shadow: var(--shadow-sm);
 }
 
-.view--progress {
-  display: grid;
-  gap: clamp(12px, 2vw, 20px);
-}
-
-.view--progress .view-header,
-.view--progress .stats-row {
-  margin-bottom: 0;
-}
-
-.view--progress .mountain-month-subtitle {
-  margin-top: 0;
-}
-
-.progress-month-nav {
-  margin-top: 6px;
-}
-
-.progress-calendar > .section-heading,
-.progress-today > .section-heading,
-#progress-habits-summary-section > .section-heading {
-  margin-top: 0;
-}
-
-#progress-habits-summary-section:empty {
-  display: none;
-}
-
-@media (690px <= width < 860px), (min-width: 1040px) {
-  .view--progress {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    grid-template-areas:
-      "header header"
-      "mountain stats"
-      "mountain calendar"
-      "today summary";
-    grid-template-rows: auto auto 1fr auto;
-    align-items: start;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mountain-progress-caption {
+    background: rgba(24, 34, 32, 0.85);
+    color: var(--color-text);
   }
+}
 
-  .view--progress .view-header { grid-area: header; }
-  .view--progress .mountain-wrap { grid-area: mountain; }
-  .view--progress .stats-row { grid-area: stats; }
-  .view--progress .progress-calendar { grid-area: calendar; }
-  .view--progress #progress-habits-summary-section { grid-area: summary; }
-  .view--progress .progress-today { grid-area: today; }
-
-  .mountain-svg {
-    height: clamp(420px, 40vw, 550px);
-  }
-
-  .milestone-label, .milestone-label--success, .milestone-icon {
-    transform: scaleX(0.82);
-    transform-box: fill-box;
-    transform-origin: center;
-  }
+:root[data-theme="dark"] .mountain-progress-caption {
+  background: rgba(24, 34, 32, 0.85);
+  color: var(--color-text);
 }
