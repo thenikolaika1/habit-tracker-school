@@ -4,7 +4,7 @@ import { computeCurrentStreak } from "../logic/streaks.js";
 import { openModal, openConfirm } from "../components/modal.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { loadState } from "../state/storage.js";
-import { sproutIllustration, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
+import { iconEdit, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
 import { isDayComplete } from "../logic/completion.js";
 import { completedOn, todayKey } from "../logic/dateUtils.js";
 
@@ -31,6 +31,9 @@ export function renderHabitsView(container) {
         <div class="habits-title">
           <h1>Привычки</h1>
         </div>
+        <button type="button" class="btn btn-primary add-habit" id="add-habit-fab" aria-label="Добавить привычку">
+          <span class="add-habit-plus" aria-hidden="true">+</span><span class="add-habit-label">Добавить привычку</span>
+        </button>
       </div>
 
       <div class="field habit-search-field">
@@ -45,7 +48,6 @@ export function renderHabitsView(container) {
       <h3 class="section-heading">Популярные привычки</h3>
       <div class="popular-habits-row">${popularHabitsHtml()}</div>
     </section>
-    <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">+</button>
   `;
 
   wireHabitsList(container);
@@ -128,7 +130,6 @@ function wireHabitsList(container) {
 function emptyStateHtml(hasCompleted) {
   return `
     <div class="empty-state card">
-      ${sproutIllustration()}
       <p>${hasCompleted
         ? "Активных привычек нет. Добавьте новую или продолжите завершённую."
         : "Привычек пока нет. Нажмите «+», чтобы добавить первую — простую (галочка) или числовую."}</p>
@@ -162,8 +163,8 @@ function habitsListHtml(habits) {
       return `
         <li>
           <div class="habit-card media-card" role="button" tabindex="0" data-habit-id="${habit.id}">
-            ${heroIllustrationForHabit(habit)}
-            <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">✏️</button>
+            <div class="media-card-image">${heroIllustrationForHabit(habit)}</div>
+            <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">${iconEdit()}</button>
             <span class="media-card-badge">${statusRing({ state: doneToday ? "done" : "empty", size: 34 })}</span>
             <div class="media-card-scrim">
               <div class="media-card-title">${escapeHtml(habit.name)}</div>

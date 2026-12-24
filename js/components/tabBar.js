@@ -12,11 +12,15 @@ export function renderTabBar(activeHash) {
   const isActive = (hash) => activeHash === hash || (hash === "#/habits" && activeHash.startsWith("#/habits/"));
 
   return `
-    <nav class="tabbar">
+    <nav class="tabbar" aria-label="Основная навигация">
+      <div class="tabbar-brand" aria-hidden="true">
+        <span class="tabbar-brand-mark">${iconProgress()}</span>
+        <span>Habit Mountain</span>
+      </div>
       <div class="tabbar-inner">
         ${TABS.map(
           (tab) => `
-          <a class="tab-item ${isActive(tab.hash) ? "is-active" : ""}" href="${tab.hash}">
+          <a class="tab-item ${isActive(tab.hash) ? "is-active" : ""}" href="${tab.hash}"${isActive(tab.hash) ? ' aria-current="page"' : ""}>
             <span class="tab-icon">${tab.icon()}</span>
             <span>${tab.label}</span>
           </a>`

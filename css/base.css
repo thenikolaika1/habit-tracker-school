@@ -14,6 +14,7 @@ body {
   font-family: var(--font-sans);
   background: var(--color-bg);
   color: var(--color-text);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   overflow: hidden; /* the document itself never scrolls — only #view-container does */
 }
@@ -56,10 +57,7 @@ a:visited {
   border: 0;
 }
 
-/* App-shell layout: a full-height flex column where only the middle
- * (#view-container) scrolls — the tab bar at the bottom is a normal flow
- * element, always on screen, never needing position:fixed (which breaks
- * if any ancestor ever gets a transform/filter). */
+/* Navigation stays in the shell while the view pane scrolls. */
 #app {
   height: 100vh;
   height: 100dvh;
@@ -69,7 +67,6 @@ a:visited {
 }
 
 .app-shell {
-  max-width: 480px;
   margin: 0 auto;
   width: 100%;
   height: 100%;
@@ -87,10 +84,6 @@ a:visited {
   -webkit-overflow-scrolling: touch;
 }
 
-.view {
-  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-4) var(--space-6) var(--space-4);
-}
-
 /* Plays once per actual navigation (tab switch, opening a habit's
  * calendar) — app.js toggles .view-transition on #view-container only
  * when the route really changed, not on every data-driven re-render of
@@ -101,7 +94,7 @@ a:visited {
  * keeps each child at its "from" state during its own delay instead of
  * flashing at full opacity before its turn. */
 #view-container.view-transition .view > * {
-  animation: view-fade-in 320ms ease-out backwards;
+  animation: view-fade-in 220ms ease-out backwards;
 }
 
 #view-container.view-transition .view > *:nth-child(1) {
@@ -109,25 +102,25 @@ a:visited {
 }
 
 #view-container.view-transition .view > *:nth-child(2) {
-  animation-delay: 40ms;
+  animation-delay: 24ms;
 }
 
 #view-container.view-transition .view > *:nth-child(3) {
-  animation-delay: 80ms;
+  animation-delay: 48ms;
 }
 
 #view-container.view-transition .view > *:nth-child(4) {
-  animation-delay: 120ms;
+  animation-delay: 72ms;
 }
 
 #view-container.view-transition .view > *:nth-child(n + 5) {
-  animation-delay: 160ms;
+  animation-delay: 96ms;
 }
 
 @keyframes view-fade-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(5px);
   }
 
   to {
@@ -150,31 +143,19 @@ a:visited {
   gap: var(--space-2);
 }
 
-/* Every screen's header (Испытания/Привычки/Прогресс/Достижения/
- * Настройки — all five wrap their <h1> in .view-header, some additionally
- * in their own .challenges-title/.habits-title div, which is now just a
- * structural wrapper with no styling of its own) shares this same bold,
- * light-to-saturated green gradient fill — the same accent tokens as
- * .btn-primary/.fab (var(--color-accent) -> var(--color-accent-dark)), so
- * every section header echoes the app's own green identity identically,
- * not just Испытания/Привычки. Only existing palette tokens — no new
- * colors. */
 .view-header h1 {
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--color-accent-dark); /* fallback if background-clip: text isn't supported */
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-dark));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  color: var(--color-text);
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 690;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
 }
 
 .mountain-month-subtitle {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-muted);
-  margin-top: 2px;
+  margin-top: 6px;
 }
 
 .challenges-title .mountain-month-subtitle {
@@ -188,10 +169,6 @@ a:visited {
   gap: var(--space-2);
 }
 
-/* Deliberately not the same 22px gradient-text treatment as .view-header
- * h1 just above it -- two stacked headline-weight gradients would compete
- * for attention. A solid accent color at subtitle scale keeps "Прогресс"
- * as the one big heading. */
 .progress-month-nav-label {
   font-size: 15px;
   font-weight: 700;
@@ -203,13 +180,13 @@ a:visited {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border: none;
   border-radius: 50%;
   background: var(--color-surface-alt);
   color: var(--color-accent-dark);
-  transition: transform 180ms ease, opacity 180ms ease;
+  transition: transform 148ms ease, opacity 148ms ease;
 }
 
 .progress-month-nav-btn:active {
@@ -245,7 +222,7 @@ a:visited {
   font-weight: 600;
   color: var(--color-accent-dark);
   border-radius: var(--radius-sm);
-  transition: background-color 180ms ease;
+  transition: background-color 148ms ease;
 }
 
 .back-button:active {
@@ -258,12 +235,33 @@ a:visited {
   }
 }
 
-@media (min-width: 640px) {
-  body {
-    background: var(--color-surface-alt);
+/* The scrolling pane owns the content width on every screen. */
+.view {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding: calc(24px + env(safe-area-inset-top)) clamp(16px, 4vw, 48px) 48px;
+}
+
+.view-header {
+  margin-bottom: clamp(18px, 3vw, 30px);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 860px) {
+  .app-shell {
+    flex-direction: row-reverse;
   }
 
-  .app-shell {
-    box-shadow: var(--shadow-md);
+  #view-container {
+    min-width: 0;
+    scrollbar-gutter: stable;
+  }
+
+  .view {
+    padding-top: max(38px, env(safe-area-inset-top));
   }
 }

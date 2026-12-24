@@ -120,7 +120,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   const atCurrent = isCurrentMonth(vm);
 
   container.innerHTML = `
-    <section class="view">
+    <section class="view view--progress">
       <div class="view-header">
         <div>
           <h1>Прогресс</h1>
@@ -131,6 +131,11 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           </div>
           <p class="mountain-month-subtitle" id="progress-month-subtitle">${monthSubtitle(atCurrent, viewedData.monthStats)}</p>
         </div>
+      </div>
+
+      <div class="mountain-wrap">
+        <span class="mountain-progress-caption" id="mountain-caption">${progressPct}% · ${stage.label}</span>
+        ${buildMountainSvg(viewedData.overallProgress)}
       </div>
 
       <div class="stats-row">
@@ -148,19 +153,16 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
         </div>
       </div>
 
-      <div class="mountain-wrap">
-        <span class="mountain-progress-caption" id="mountain-caption">${progressPct}% · ${stage.label}</span>
-        ${buildMountainSvg(viewedData.overallProgress)}
+      <div class="progress-today">
+        <h3 class="section-heading">Сегодня</h3>
+        <div id="today-section">
+          ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
+        </div>
       </div>
 
-      <div id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
+      <div class="card progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
 
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
-
-      <h3 class="section-heading">Сегодня</h3>
-      <div id="today-section">
-        ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
-      </div>
     </section>
   `;
 

@@ -96,11 +96,11 @@
  * part of a photo/illustration. */
 .challenge-progress-badge {
   display: block;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.14));
 }
 
 .challenge-progress-badge-bg {
-  fill: rgba(255, 255, 255, 0.92);
+  fill: var(--color-surface);
 }
 
 .challenge-progress-badge-bg--done {
@@ -468,4 +468,13 @@
  * "mountain" reads as its own landform rather than blending into the sky. */
 .habit-hero-slope {
   fill: var(--stage-base-dark);
+}
+
+.media-card-image .challenge-hero-photo {
+  filter: saturate(0.68);
+}
+
+.media-card-image .habit-hero-photo,
+.popular-habit-card .habit-hero-photo {
+  filter: saturate(0.88);
 }

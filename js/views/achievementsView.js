@@ -3,7 +3,7 @@ import { CHALLENGE_POOL, DIFFICULTY_META, getCompletedChallengesMap, getIncomple
 import { ACHIEVEMENTS, getUnlockedMap } from "../logic/achievements.js";
 import { monthLabel } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
-import { achievementsBannerHtml, challengeHeroForId, challengeProgressBadge, wirePhotoFallback } from "../illustrations.js";
+import { challengeHeroForId, challengeProgressBadge, wirePhotoFallback } from "../illustrations.js";
 
 export function renderAchievementsView(container) {
   // Called only for its side effect (evaluateAndUnlock()/
@@ -40,8 +40,6 @@ export function renderAchievementsView(container) {
       <div class="view-header">
         <h1>Достижения</h1>
       </div>
-
-      ${achievementsBannerHtml()}
 
       <h3 class="section-heading">Особые достижения</h3>
       ${
@@ -165,7 +163,7 @@ function incompleteCardHtml(challenge, info) {
   const pct = Math.round(info.progress * 100);
   return `
     <div class="achievement-card achievement-card--incomplete media-card">
-      ${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, info.monthKey))}
+      <div class="media-card-image">${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, info.monthKey))}</div>
       <span class="media-card-badge">${challengeProgressBadge({ pct: info.progress, done: false })}</span>
       <span class="media-card-badge media-card-badge--left challenge-difficulty-badge ${diff.className}">
         <span class="challenge-difficulty-dot"></span>${diff.label}
