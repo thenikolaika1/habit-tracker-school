@@ -4,8 +4,10 @@
 
 import { addDaysToKey, dateKeyFromDate, EDITABLE_WINDOW_DAYS, todayKey } from "../logic/dateUtils.js";
 
+import { migrateSummits } from "../logic/summits.js";
+
 export const STORAGE_KEY = "habit-tracker-school:v1";
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,6 +20,7 @@ function emptyState() {
     meta: {
       firstAscentStart: null,
       globalPauses: [],
+      summits: {},
       unlockedAchievements: {},
       completedChallenges: {},
       incompleteChallenges: {},
@@ -110,6 +113,7 @@ export function migrate(raw) {
   if (raw.entries && typeof raw.entries === "object") state.entries = raw.entries;
   if (raw.meta && typeof raw.meta === "object") {
     state.meta.globalPauses = migrateGlobalPauses(raw.meta.globalPauses);
+    state.meta.summits = migrateSummits(raw.meta.summits);
     state.meta.unlockedAchievements =
       raw.meta.unlockedAchievements && typeof raw.meta.unlockedAchievements === "object"
         ? raw.meta.unlockedAchievements
