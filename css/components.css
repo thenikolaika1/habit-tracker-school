@@ -259,7 +259,7 @@
 }
 
 .challenge-card-art .challenge-hero-photo {
-  filter: saturate(0.52) sepia(0.43);
+  filter: none;
   object-position: center;
 }
 
@@ -1465,4 +1465,64 @@
   .btn, .tab-item, .media-card, .popular-habit-card, .segmented button {
     transition: none;
   }
+}
+
+/* Shared field journal surfaces and bottom navigation. */
+.card,.stat-pill,.media-card,.achievement-tile,.day-pill,.today-item,.modal-sheet {box-shadow:none}
+.settings-row,.today-item,.achievement-tile,.day-pill,.habit-card,.month-summary,.month-habits-summary {border:0;border-bottom:1px solid var(--color-border);border-radius:0;background:transparent}
+.habit-card,.settings-row,.today-item,.achievement-tile {padding-inline:0}
+.tab-item.is-active {background:transparent}
+.tab-item .tab-icon {padding:4px 10px;border-radius:12px}
+.tab-item.is-active .tab-icon {background:var(--color-accent-soft)}
+.tabbar-inner {gap:0}
+.tab-item {gap:0}
+.tab-item .tab-icon-svg {width:23px;height:23px}
+.ridge-top,.ridge-top b,.section-line,.cal-nav {display:flex;align-items:center}
+.ridge-top,.section-line {justify-content:space-between;gap:5px}
+.ridge-top {margin-bottom:26px;font-size:15px}
+.ridge-top b {gap:5px}
+.ridge-top svg {width:32px;color:var(--color-accent)}
+.month-select {position:relative;cursor:pointer}
+.month-select input {position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.month-select input::-webkit-calendar-picker-indicator {position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.progress-view .view-header {margin-bottom:8px}
+.progress-view .stats-row {gap:0;margin:14px 0 24px}
+.progress-view .stat-pill {border:0;border-radius:0;background:none;padding:0 3px}
+.progress-view .stat-pill + .stat-pill {border-left:1px solid var(--color-border)}
+.progress-view .stat-label {font-size:13px;color:var(--color-text)}
+.progress-view .section-heading {margin:10px 0}
+progress {width:100%;height:7px;border:0;border-radius:99px;overflow:hidden;background:var(--color-accent-soft);color:var(--color-accent);accent-color:var(--color-accent)}
+progress::-webkit-progress-bar {background:var(--color-accent-soft)}
+progress::-webkit-progress-value {background:var(--color-accent);border-radius:99px;transition:width .3s}
+progress::-moz-progress-bar {background:var(--color-accent)}
+.today-list {gap:0}
+.today-item-avatar {border:0;background:none;color:var(--color-text);box-shadow:none}
+.today-check {width:32px;height:32px;border-radius:8px;background:none;border:1.5px solid var(--color-border)}
+.month-habits-summary-row {display:grid;grid-template-columns:34px 1fr auto;gap:4px 8px}
+.month-habits-summary-row progress {grid-column:2/-1}
+.month-habits-summary-row .today-item-avatar {grid-row:span 2}
+.month-habits-summary {padding:0}
+.cal-nav {gap:2px;font-size:11px}
+.cal-nav span {background:var(--color-accent-soft);border-radius:20px;padding:4px}
+.cal-nav button {width:24px;height:34px;border:0;background:none}
+.cal-key {display:flex;gap:16px;color:var(--color-text-muted);font-size:12px;margin:12px 0}
+.day-report {width:100%;text-align:left;background:var(--color-accent-soft);border:0;border-radius:9px;padding:12px;font-weight:600}
+.progress-view .progress-calendar {padding:0;border:0;background:none}
+.progress-calendar .calendar-cell {padding:2px}
+.progress-calendar .calendar-day {border-radius:50%;background:none;border:1px solid var(--color-border);color:var(--color-text);box-shadow:none}
+.progress-calendar .calendar-day.is-today {background:var(--color-accent);color:var(--color-accent-contrast)}
+.progress-calendar .calendar-day-ring-progress {stroke:var(--color-accent)}
+.progress-calendar .calendar-day.is-today .calendar-day-ring-progress {stroke:var(--color-accent-contrast)}
+.progress-calendar .calendar-day-ring-track {stroke:transparent}
+.progress-calendar .calendar-day.is-selected {outline:1px solid var(--color-accent);outline-offset:1px}
+@media(max-width:350px){.progress-calendar .section-line {flex-wrap:wrap}.ridge-top{font-size:13px}}
+.locked-awards {padding:12px 0;color:var(--color-text-muted);border-bottom:1px solid var(--color-border)}
+.locked-awards summary {cursor:pointer;font-weight:600}
+.locked-row {display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--color-border)}
+.locked-row > span {filter:grayscale(1)}
+.locked-row p {font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+  .achievement-tile,.locked-awards[open] .locked-row {animation:award-in .24s ease-out}
+  @keyframes award-in {from{opacity:.4;transform:translateY(3px)}}
+  button:active:not(:disabled) {scale:.98}
 }

@@ -408,3 +408,19 @@
 .view--habit-detail .habit-hero-photo {
   height: 100%;
 }
+@media(prefers-reduced-motion:no-preference){
+  .calendar-day-ring-progress {animation:ring-in 220ms ease-out}
+  @keyframes ring-in {from{opacity:.15}}
+}
+.progress-calendar .calendar-day.is-done:not(.is-today) {
+  background: transparent;
+  color: var(--color-text);
+  box-shadow: none;
+}
+.progress-calendar .calendar-day.is-done:not(.is-today) .calendar-day-ring-progress {
+  stroke: var(--color-accent);
+  opacity: 1;
+}
+.progress-calendar .calendar-day.is-done:not(.is-today) .calendar-day-ring-track {
+  stroke: transparent;
+}

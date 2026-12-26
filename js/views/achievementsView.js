@@ -32,6 +32,7 @@ export function renderAchievementsView(container) {
   // actually ended without completing (see archiveEndedMonthChallenges()) —
   // never for one still running in the current month, which belongs on
   // the Испытания screen instead, not here.
+  const locked = ACHIEVEMENTS.filter(a => !unlockedAchievements[a.id]);
   const unfinishedChallenges = CHALLENGE_POOL.filter((c) => incompleteChallenges[c.id]);
   const unfinishedCards = unfinishedChallenges.map((c) => incompleteCardHtml(c, incompleteChallenges[c.id])).join("");
 
@@ -48,6 +49,8 @@ export function renderAchievementsView(container) {
           : `<div class="achievements-list">${achievementCards}</div>`
       }
 
+      ${locked.length ? `<details class="locked-awards"><summary>Ещё не получены · ${locked.length}</summary>
+        ${locked.map(a => `<div class="locked-row"><span aria-hidden="true">${a.icon}</span><div><strong>${a.title}</strong><p>${a.description}</p></div></div>`).join("")}</details>` : ""}
       <h3 class="section-heading">Пройденные испытания</h3>
       ${
         passedChallenges.length === 0

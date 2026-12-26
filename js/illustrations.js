@@ -222,19 +222,19 @@ export function gearIllustration() {
 // ---------- Tab bar icons (small, monochrome line art via currentColor) ----------
 
 export function iconMedal() {
-  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none"><path d="M9 2 12 11 8 12.5 6 2Z" fill="currentColor" opacity="0.55"/><path d="M15 2 12 11 16 12.5 18 2Z" fill="currentColor" opacity="0.55"/><circle cx="12" cy="15" r="6.5" fill="currentColor" opacity="0.18"/><circle cx="12" cy="15" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 11.8 12.9 13.6 14.9 13.9 13.4 15.3 13.8 17.3 12 16.3 10.2 17.3 10.6 15.3 9.1 13.9 11.1 13.6Z" fill="currentColor"/></svg>`;
+  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2h4l2 6 2-6h4l-3 7 M12 9a6 6 0 1 0 .01 0 M10 15l2-2 2 2-2 2Z" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function iconHabits() {
-  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="5" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.12"/><path d="M8 12.5 10.5 15 16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4Z M7 12l3 3 7-7" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function iconProgress() {
-  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none"><path d="M3 19 9 8 13 14 16 9 21 19Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9 13 5 10.5 8.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 18l7-10 4 5 3-4 6 9 M12 10l3-5 7 10" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function iconAchievements() {
-  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none"><path d="M7 5H17L16 12C16 15 14 17 12 17C10 17 8 15 8 12Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 6C5 6 4.5 8 6 9.5C6.8 10.3 7.6 10.4 8 10.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M17 6C19 6 19.5 8 18 9.5C17.2 10.3 16.4 10.4 16 10.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><rect x="10.5" y="17" width="3" height="2.5" fill="currentColor"/><rect x="8.5" y="19.3" width="7" height="2" rx="1" fill="currentColor"/></svg>`;
+  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h10v5q0 6-5 7-5-1-5-7Z M7 5H3q0 6 5 6 M17 5h4q0 6-5 6 M12 15v5m-4 1h8" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 export function iconEdit() {
@@ -246,7 +246,7 @@ export function iconSearch() {
 }
 
 export function iconSettings() {
-  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.6" fill="currentColor" fill-opacity="0.18"/><path d="M12 4.5V6.3M12 17.7V19.5M19.5 12H17.7M6.3 12H4.5M17.5 6.5 16.2 7.8M7.8 16.2 6.5 17.5M17.5 17.5 16.2 16.2M7.8 7.8 6.5 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  return `<svg class="tab-icon-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 7a5 5 0 1 0 .01 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 // ---------- Settings row icons (small, monochrome line art via currentColor) ----------

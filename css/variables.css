@@ -1,18 +1,18 @@
 :root {
   color-scheme: light;
-  --color-bg: #F4EADC;
-  --color-surface: #FFF8EC;
-  --color-surface-alt: #EFE4D2;
-  --color-border: #DED2BB;
-  --color-text: #30321F;
-  --color-text-muted: #655E4A;
-  --color-accent: #505923;
-  --color-accent-dark: #3F481B;
+  --color-bg: #FCFAF5;
+  --color-surface: #FFFEFA;
+  --color-surface-alt: #F1F4EA;
+  --color-border: #D8DFD2;
+  --color-text: #173C22;
+  --color-text-muted: #556253;
+  --color-accent: #398633;
+  --color-accent-dark: #235D2C;
   --color-accent-contrast: #FFF8E7;
-  --color-accent-rgb: 80, 89, 35;
-  --color-ink: #30321F;
-  --color-accent-soft: #E5E3C3;
-  --color-canvas: #E5D9C7;
+  --color-accent-rgb: 57, 134, 51;
+  --color-ink: #173C22;
+  --color-accent-soft: #E6EFDF;
+  --color-canvas: #EBEDE6;
   --color-danger: #9E4036;
   --color-danger-dark: #78332A;
   --color-warning: #99612B;
@@ -64,18 +64,18 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-bg: #25261C;
-    --color-surface: #2F3023;
-    --color-surface-alt: #393A2C;
-    --color-border: #4D4D3B;
+    --color-bg: #17221B;
+    --color-surface: #202C23;
+    --color-surface-alt: #2D392F;
+    --color-border: #455348;
     --color-text: #F3EBD9;
     --color-text-muted: #C0B69F;
-    --color-accent: #CDD598;
-    --color-accent-dark: #E0E6AE;
+    --color-accent: #96CC85;
+    --color-accent-dark: #B3DDA3;
     --color-accent-contrast: #272B17;
     --color-accent-rgb: 205, 213, 152;
     --color-ink: #F3EBD9;
-    --color-accent-soft: #42452C;
+    --color-accent-soft: #304433;
     --color-canvas: #1A1B14;
     --color-danger: #F4A69B;
     --color-danger-dark: #F9B9AF;
@@ -100,18 +100,18 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #25261C;
-  --color-surface: #2F3023;
-  --color-surface-alt: #393A2C;
-  --color-border: #4D4D3B;
+  --color-bg: #17221B;
+  --color-surface: #202C23;
+  --color-surface-alt: #2D392F;
+  --color-border: #455348;
   --color-text: #F3EBD9;
   --color-text-muted: #C0B69F;
-  --color-accent: #CDD598;
-  --color-accent-dark: #E0E6AE;
+  --color-accent: #96CC85;
+  --color-accent-dark: #B3DDA3;
   --color-accent-contrast: #272B17;
   --color-accent-rgb: 205, 213, 152;
   --color-ink: #F3EBD9;
-  --color-accent-soft: #42452C;
+  --color-accent-soft: #304433;
   --color-canvas: #1A1B14;
   --color-danger: #F4A69B;
   --color-danger-dark: #F9B9AF;

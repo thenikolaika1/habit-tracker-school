@@ -1,11 +1,10 @@
 const CACHE_PREFIX = "habit-tracker-school-v";
-const CACHE_NAME = `${CACHE_PREFIX}55`;
+const CACHE_NAME = `${CACHE_PREFIX}56`;
 
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./assets/olive-ridge.webp",
   "./css/variables.css",
   "./css/base.css",
   "./css/components.css",

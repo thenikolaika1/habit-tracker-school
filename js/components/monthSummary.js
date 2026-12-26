@@ -64,11 +64,13 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
       // Skip entirely rather than show "0 из 0" -- see
       // monthSummaryValueText()'s own doc comment.
       if (valueText === null) return "";
+      const planned = allKeysInMonth(year, month).filter(habitDayFilter(habit, entries));
+      const done = planned.filter(key => isDayComplete(habit, entries[key])).length;
       return `
         <li class="month-habits-summary-row">
           ${todayAvatarIcon(habit)}
           <span class="month-habits-summary-name">${escapeHtml(habit.name)}${habit.deletedAt ? " (удалена)" : completedOn(habit) ? " (завершена)" : ""}</span>
-          <span class="month-habits-summary-value">${escapeHtml(valueText)}</span>
+          <span class="month-habits-summary-value">${habit.type === "numeric" ? escapeHtml(valueText)+" · " : ""}${done} из ${planned.length} дней</span><progress aria-label="Выполнение за месяц" max="${planned.length}" value="${done}"></progress>
         </li>`;
     })
     .filter(Boolean)

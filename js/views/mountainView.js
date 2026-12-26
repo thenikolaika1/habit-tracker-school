@@ -2,9 +2,10 @@ import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
-import { isDayComplete } from "../logic/completion.js";
-import { buildMountainSvg, buildProgressTrailPaths, MILESTONES } from "../mountainSvg.js";
-import { stageForProgress, computeMonthStats } from "../logic/progress.js";
+import { computeOverallCurrentStreak } from "../logic/streaks.js";
+import { getNumericTotal, isDayComplete } from "../logic/completion.js";
+import { buildMountainSvg, setMountainProgress } from "../mountainSvg.js";
+import { computeMonthStats } from "../logic/progress.js";
 import { CHALLENGE_POOL } from "../logic/challenges.js";
 import { showToast } from "../components/toast.js";
 import { openDaySummary } from "./daySummaryView.js";
@@ -73,19 +74,9 @@ function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentSta
   // only), not the lifetime bonus-crossing total computeHabitStats() tracks
   // — see points.js's own comment on why that one isn't month-bucketable.
   const monthPoints = monthStats.totalMarks * POINTS_PER_DAY;
-  return { overallProgress: monthStats.progress, monthStats, perfectDaysCount, monthPoints };
-}
-
-const dayForms = new Intl.PluralRules("ru");
-const dayWords = { one: "день", few: "дня", many: "дней" };
-
-function monthSubtitle(current, monthStats) {
-  if (!current) return "Архив — только просмотр";
-  if (monthStats.ascentDaysCount === 0) return "Нет дней для восхождения";
-  if (!monthStats.shortened) return "1-го числа обновляется";
-  const remaining = monthStats.remainingDays;
-  if (remaining === 0) return "Вершина покорена!";
-  return `До вершины — ${remaining} ${dayWords[dayForms.select(remaining)]}`;
+  const asOf = isCurrentMonth(vm) ? todayKey() : monthStats.days.at(-1).dateKey;
+  const series = computeOverallCurrentStreak(activeHabits, entriesByHabit, asOf);
+  return { series, overallProgress: monthStats.progress, monthStats, perfectDaysCount, monthPoints };
 }
 
 export function renderMountainView(container) {
@@ -115,55 +106,22 @@ export function renderMountainView(container) {
 }
 
 function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
-  const stage = stageForProgress(viewedData.overallProgress);
   const progressPct = Math.round(viewedData.overallProgress * 100);
-  const atCurrent = isCurrentMonth(vm);
 
   container.innerHTML = `
-    <section class="view">
-      <div class="view-header">
-        <div>
-          <h1>Прогресс</h1>
-          <div class="progress-month-nav">
-            <button type="button" class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>
-            <span class="progress-month-nav-label" id="progress-month-label">Гора за ${monthLabel(vm.year, vm.month)}</span>
-            <button type="button" class="progress-month-nav-btn" data-dir="next" id="progress-month-next-btn" aria-label="Следующий месяц" ${atCurrent ? "disabled" : ""}>${iconChevronRight()}</button>
-          </div>
-          <p class="mountain-month-subtitle" id="progress-month-subtitle">${monthSubtitle(atCurrent, viewedData.monthStats)}</p>
-        </div>
-      </div>
-
-      <div class="stats-row">
-        <div class="stat-pill">
-          <div class="stat-value" id="stat-points">${viewedData.monthPoints}</div>
-          <div class="stat-label">Очки</div>
-        </div>
-        <div class="stat-pill">
-          <div class="stat-value" id="stat-streak">${viewedData.perfectDaysCount}</div>
-          <div class="stat-label">Идеальные дни</div>
-        </div>
-        <div class="stat-pill">
-          <div class="stat-value" id="stat-progress-pct">${progressPct}%</div>
-          <div class="stat-label" id="stat-progress-stage">${stage.label}</div>
-        </div>
-      </div>
-
-      <div class="mountain-wrap">
-        <span class="mountain-progress-caption" id="mountain-caption">${progressPct}% · ${stage.label}</span>
-        ${buildMountainSvg(viewedData.overallProgress)}
-      </div>
-
-      <div class="card progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats, vm.year, vm.month)}</div>
-
-      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month)}</div>
-
-      <h3 class="section-heading">Сегодня</h3>
-      <div id="today-section">
-        ${stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey)}
-      </div>
+    <section class="view progress-view">
+      <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M1 16Q6 16 15 6Q19 2 22 7L26 11Q29 8 32 11L37 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Habit Mountain</b><label class="month-select"><span id="progress-month-label">${monthLabel(vm.year,vm.month)} ﹀</span><input type="month" aria-label="Выбрать месяц" max="${todayKey().slice(0,7)}" value="${vm.year}-${String(vm.month+1).padStart(2,"0")}"></label></header>
+      <div class="view-header"><h1>Мой прогресс</h1></div>
+      <div class="mountain-wrap"><div class="mountain-progress-caption"><strong id="stat-progress-pct">${progressPct}%</strong>пройдено за месяц</div>${buildMountainSvg(viewedData.overallProgress)}</div>
+      <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
+      <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><progress id="today-bar" aria-label="Выполнение за сегодня"></progress>
+      <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0)}</div>
+      <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
+      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month)}</div>
     </section>
   `;
 
+  setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress);
   wireTodayList(container, stats, tKey);
   wireProgressCalendar(container, stats);
   // Only wired here, on the screen's first mount (or a remount after
@@ -173,37 +131,39 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   wireMonthNav(container);
 }
 
-function patchMountainView(container, stats, tKey, vm, viewedData) {
-  const stage = stageForProgress(viewedData.overallProgress);
-  const progressPct = Math.round(viewedData.overallProgress * 100);
-  const atCurrent = isCurrentMonth(vm);
+const statFrames = new WeakMap();
 
-  container.querySelector("#progress-month-label").textContent = `Гора за ${monthLabel(vm.year, vm.month)}`;
-  container.querySelector("#progress-month-subtitle").textContent = monthSubtitle(atCurrent, viewedData.monthStats);
-  container.querySelector("#progress-month-next-btn").disabled = atCurrent;
-
-  container.querySelector("#stat-points").textContent = viewedData.monthPoints;
-  container.querySelector("#stat-streak").textContent = viewedData.perfectDaysCount;
-  container.querySelector("#stat-progress-pct").textContent = `${progressPct}%`;
-  container.querySelector("#stat-progress-stage").textContent = stage.label;
-  container.querySelector("#mountain-caption").textContent = `${progressPct}% · ${stage.label}`;
-
-  const { walkedD, remainingD } = buildProgressTrailPaths(viewedData.overallProgress);
-  container.querySelector(".mountain-trail-walked").setAttribute("d", walkedD);
-  const remainingEl = container.querySelector(".mountain-trail");
-  if (remainingD) {
-    remainingEl.setAttribute("d", remainingD);
-    remainingEl.style.display = "";
-  } else {
-    remainingEl.style.display = "none";
+function displayStat(el, value, animate) {
+  const target = String(value);
+  if (el.dataset.target === target) return;
+  el.dataset.target = target;
+  cancelAnimationFrame(statFrames.get(el));
+  const start = parseInt(el.textContent, 10);
+  const end = parseInt(target, 10);
+  if (!animate || start === end || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.textContent = target;
+    return;
   }
+  const suffix = target.endsWith("%") ? "%" : "";
+  const since = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - since) / 240);
+    el.textContent = Math.round(start + (end - start) * (1 - (1 - t) ** 3)) + suffix;
+    if (t < 1 && el.isConnected) statFrames.set(el, requestAnimationFrame(frame));
+  }
+  statFrames.set(el, requestAnimationFrame(frame));
+}
 
-  MILESTONES.forEach((m, i) => {
-    const reached = viewedData.overallProgress >= m.p - 0.0001;
-    const el = container.querySelector(`[data-milestone-index="${i}"]`);
-    if (el) el.classList.toggle("milestone--reached", reached);
-  });
+function patchMountainView(container, stats, tKey, vm, viewedData) {
+  const progressPct = Math.round(viewedData.overallProgress * 100);
 
+  const sameMonth = container.querySelector("#progress-month-label").textContent === monthLabel(vm.year,vm.month) + " ﹀";
+  container.querySelector("#progress-month-label").textContent = monthLabel(vm.year,vm.month) + " ﹀";
+  container.querySelector(".month-select input").value = vm.year + "-" + String(vm.month+1).padStart(2,"0");
+  for (const [id,value] of [["stat-points",viewedData.monthPoints],["stat-streak",viewedData.perfectDaysCount],["stat-series",viewedData.series],["stat-progress-pct",progressPct+"%"]]) {
+    const el = container.querySelector("#"+id);
+    displayStat(el, value, sameMonth);
+  }
   const calendarSection = container.querySelector("#progress-calendar-section");
   calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
   wireProgressCalendar(container, stats);
@@ -212,20 +172,17 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
 
   const todaySection = container.querySelector("#today-section");
   todaySection.innerHTML = stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey);
+  setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress);
   wireTodayList(container, stats, tKey);
 }
 
 function wireMonthNav(container) {
-  container.querySelector('.progress-month-nav-btn[data-dir="prev"]').addEventListener("click", () => {
-    viewedMonth = prevMonth(viewedMonth);
+  container.querySelector(".month-select input").onchange = event => {
+    if (!event.target.value) return;
+    const [year,month] = event.target.value.split("-").map(Number);
+    viewedMonth = {year,month:month-1};
     renderMountainView(container);
-  });
-  const nextBtn = container.querySelector('.progress-month-nav-btn[data-dir="next"]');
-  nextBtn.addEventListener("click", () => {
-    if (nextBtn.disabled) return; // native disabled already blocks this -- just extra-defensive
-    viewedMonth = nextMonth(viewedMonth);
-    renderMountainView(container);
-  });
+  };
 }
 
 // Which day was last tapped in the calendar grid — plain module-level
@@ -238,16 +195,18 @@ let selectedDateKey = null;
 
 function progressCalendarHtml(monthStats, year, month) {
   const grid = buildMonthGrid(year, month);
+  const report = monthStats.days.find(d => d.dateKey === todayKey()) ?? monthStats.days.at(-1);
   const weekdays = weekdayHeader();
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
 
   return `
-    <h3 class="section-heading">Календарь месяца</h3>
+    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button><span>${monthLabel(year,month)}</span><button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${isCurrentMonth({year,month})?"disabled":""}>${iconChevronRight()}</button></div></div>
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
     <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
-    <p class="calendar-swipe-hint">Нажмите на день — сводка по всем привычкам</p>
+    <div class="cal-key"><span>◯ Всё</span><span>◔ Частично</span><span>○ Нет</span></div>
+    <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.completedCount} из ${report.habitsCount} выполнено ›</button>
   `;
 }
 
@@ -280,6 +239,11 @@ function progressCellHtml(cell, dayResultByKey) {
 }
 
 function wireProgressCalendar(container, stats) {
+  container.querySelectorAll(".progress-month-nav-btn").forEach(button => button.onclick = () => {
+    viewedMonth = button.dataset.dir === "prev" ? prevMonth(viewedMonth) : nextMonth(viewedMonth);
+    renderMountainView(container);
+  });
+  container.querySelector(".day-report").onclick = () => openDaySummary(container.querySelector(".day-report").dataset.dateKey, stats.historyPerHabit);
   container.querySelectorAll("#progress-cal-grid .calendar-day").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedDateKey = btn.dataset.dateKey;
@@ -359,7 +323,7 @@ function todayListHtml(stats, tKey) {
               <div class="today-item-name">${escapeHtml(habit.name)}</div>
               <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : "Отметьте сегодня"}</div>
             </div>
-            <button type="button" class="${checkClass}" data-action="toggle">${done ? "✓" : ""}</button>
+            <button type="button" class="${checkClass}" data-action="toggle" aria-label="Отметить привычку" aria-pressed="${done}">${done ? "✓" : ""}</button>
           </li>`;
       }
       return `
@@ -369,8 +333,8 @@ function todayListHtml(stats, tKey) {
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
             <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
           </div>
-          <input class="today-item-input" type="number" min="0" inputmode="numeric" data-action="number" value="${typeof value === "number" ? value : ""}" placeholder="0" />
-          <button type="button" class="${checkClass}" data-action="toggle" aria-hidden="true">${done ? "✓" : ""}</button>
+          <input class="today-item-input" type="number" min="0" inputmode="numeric" aria-label="Значение привычки" data-action="number" value="${value == null ? "" : getNumericTotal(value)}" placeholder="0" />
+          <button type="button" class="${checkClass}" data-action="toggle" aria-label="Изменить отметку" aria-pressed="${done}">${done ? "✓" : ""}</button>
         </li>`;
     })
     .join("");
@@ -379,6 +343,11 @@ function todayListHtml(stats, tKey) {
 }
 
 function wireTodayList(container, stats, tKey) {
+  const doneCount = stats.perHabit.filter(({habit,entries})=>isDayComplete(habit,entries[tKey])).length;
+  container.querySelector("#today-count").textContent = doneCount+" из "+stats.activeHabits.length;
+  const bar=container.querySelector("#today-bar");
+  bar.max=Math.max(1,stats.activeHabits.length);
+  bar.value=doneCount;
   container.querySelectorAll(".today-item").forEach((item) => {
     const habitId = item.dataset.habitId;
     const type = item.dataset.type;
@@ -390,8 +359,13 @@ function wireTodayList(container, stats, tKey) {
       });
     } else {
       const input = item.querySelector('[data-action="number"]');
+      item.querySelector('[data-action="toggle"]').onclick = () => {
+        if (item.classList.contains("is-done")) setEntry(habitId, tKey, null);
+        else input.focus();
+      };
       const commit = () => {
         const raw = input.value.trim();
+        if (raw === input.defaultValue || !input.isConnected) return;
         if (raw === "") {
           setEntry(habitId, tKey, null);
           return;

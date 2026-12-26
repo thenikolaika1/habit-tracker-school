@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v54) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v55) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -151,7 +151,7 @@ async function checkLifecycle(browser, base, profile, label) {
     assert.equal(await page.locator('.day-pill[data-date-key="2026-11-29"]').isDisabled(), true);
 
     await tab(page, "progress");
-    await page.getByRole("heading", { name: "Прогресс" }).waitFor();
+    await page.getByRole("heading", { name: "Мой прогресс" }).waitFor();
     assert.equal(await page.locator("#stat-points").innerText(), "10");
     assert.equal(await page.locator("#stat-progress-pct").innerText(), "0%");
     await page.getByRole("button", { name: "Предыдущий месяц" }).click();
@@ -220,7 +220,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v55"));
+    assert.ok(initial.names.includes("habit-tracker-school-v56"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -249,7 +249,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v5[1-4]$/);
+    assert.match(previousCache, /^habit-tracker-school-v5[1-5]$/);
     assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -258,24 +258,52 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const reloaded = page.waitForEvent("load");
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
     await reloaded;
-    await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(244, 234, 220)");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(252, 250, 245)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v55"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v56"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
     await page.reload();
     const landscapeAvailable = await page.evaluate(async () => {
-      const response = await fetch("./assets/olive-ridge.webp");
-      return response.ok && response.headers.get("Content-Type") === "image/webp";
+      const response = await fetch("./js/mountainSvg.js");
+      return response.ok && response.headers.get("Content-Type") === "text/javascript";
     });
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v55, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v56, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();
+  }
+}
+
+async function checkRoute(browser, base) {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  try {
+    await page.goto(base);
+    await page.evaluate(async () => {
+      const {buildMountainSvg, setMountainProgress} = await import("./js/mountainSvg.js");
+      const host = document.createElement("div");
+      document.body.append(host);
+      host.innerHTML = buildMountainSvg(0);
+      const svg = host.querySelector("svg");
+      const path = svg.querySelector(".mountain-trail-walked");
+      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+        setMountainProgress(svg, fraction);
+        const expected = path.getPointAtLength(path.getTotalLength() * fraction);
+        const transform = svg.querySelector(".route-marker").transform.baseVal.getItem(0).matrix;
+        if (Math.hypot(expected.x - transform.e, expected.y - transform.f) > 0.01 ||
+            parseFloat(path.getAttribute("stroke-dasharray")) !== fraction) {
+          throw new Error("Incorrect route position at " + fraction);
+        }
+      }
+      host.remove();
+    });
+    console.log("PASS route fill and marker at 0%, 25%, 50%, 75%, 100%");
+  } finally {
+    await page.close();
   }
 }
 
@@ -291,6 +319,7 @@ async function main() {
     await checkLifecycle(browser, base, { viewport: { width: 1440, height: 900 } }, "desktop");
     await checkLifecycle(browser, base, devices["iPhone 13"], "iphone");
     await checkIsolation(browser, base);
+    await checkRoute(browser, base);
     if (process.env.LEGACY_ROOT) await checkUpgrade(browser, base, useRoot, process.env.LEGACY_ROOT);
   } finally {
     await browser?.close();
