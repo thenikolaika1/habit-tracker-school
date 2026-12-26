@@ -19,6 +19,7 @@ const APP_SHELL = [
   "./js/illustrations.js",
   "./js/uiIcons.js",
   "./js/mountainSvg.js",
+  "./js/logic/livingWorld.js",
   "./js/state/storage.js",
   "./js/state/habits.js",
   "./js/state/entries.js",

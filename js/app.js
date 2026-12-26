@@ -1,3 +1,4 @@
+import { syncLivingWorld } from "./mountainSvg.js";
 import { subscribe, loadState } from "./state/storage.js";
 import { updateTabBar } from "./components/tabBar.js";
 import { renderMountainView } from "./views/mountainView.js";
@@ -84,6 +85,7 @@ function renderScreen() {
       renderMountainView(viewContainer);
   }
 
+  syncLivingWorld();
   if (routeKey !== lastRouteKey) {
     lastRouteKey = routeKey;
     // Restart the CSS keyframe animation (remove -> reflow -> re-add) so it
@@ -126,10 +128,11 @@ function renderScreen() {
 
 let lastDay = todayKey();
 function refreshDay() {
+  syncLivingWorld();
   const day=todayKey();
   if(day!==lastDay) {lastDay=day;render();maybeShowMonthRecap();}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshDay();});
+document.addEventListener("visibilitychange",()=>{syncLivingWorld();if(document.visibilityState==="visible")refreshDay();});
 setInterval(refreshDay,60000);
 window.addEventListener("hashchange", render);
 subscribe(render);

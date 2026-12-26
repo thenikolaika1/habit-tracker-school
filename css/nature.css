@@ -238,3 +238,44 @@
   .month-habits-summary-value {font-size:11px;max-width:93px}
   .progress-view .stat-label {font-size:10.5px}
 }
+
+/* Living landscape: scenic colors are deliberately scoped to this SVG. */
+.living-world {
+  --world-sky-top:#a6cbbd;--world-sky-end:#f1e6be;--world-light:#fff2b4;--world-cloud:#f9f6dd;
+  --mountain-distant:#c4d7bb;--mountain-back:#a1bc91;--mountain-slope-a:#729b68;--mountain-slope-b:#b3c795;
+  --mountain-ridge:#55835b;--mountain-meadow:#86a871;--mountain-front-ridge:#527c55;--mountain-ground:#9cb680;
+  --mountain-far-pine:#527d57;--mountain-mid-pine:#366344;--mountain-close-pine:#204d37;--mountain-grass:#477752;
+  --mountain-trunk:#5f6242;--mountain-pine-glint:#a8c58b;--mountain-route-base:#fffdf0;--mountain-route-walked:#23492f;
+}
+.living-world[data-period="morning"] {
+  --world-sky-top:#a2b9c2;--world-sky-end:#f6d3a3;--world-light:#ffe1a0;--world-cloud:#fff0d6;
+  --mountain-distant:#c8caba;--mountain-back:#a9bd90;--mountain-slope-a:#789968;--mountain-slope-b:#cfca8e;
+  --mountain-ridge:#628a64;--mountain-meadow:#9baf74;--mountain-front-ridge:#527b59;--mountain-ground:#b0ba86;
+}
+.living-world[data-period="evening"] {
+  --world-sky-top:#a58c94;--world-sky-end:#f1b989;--world-light:#ffdfa6;--world-cloud:#f7d0b3;
+  --mountain-distant:#b9b2a3;--mountain-back:#9eaa7e;--mountain-slope-a:#758557;--mountain-slope-b:#c4b27c;
+  --mountain-ridge:#576e49;--mountain-meadow:#9b9e65;--mountain-front-ridge:#4b6c4b;--mountain-ground:#9c9c68;
+  --mountain-far-pine:#526e4a;--mountain-mid-pine:#35553c;--mountain-close-pine:#244737;
+}
+.living-world[data-period="night"] {
+  --world-sky-top:#18293b;--world-sky-end:#435b6a;--world-light:#ede7ba;--world-cloud:#91a2a5;
+  --mountain-distant:#526e69;--mountain-back:#4f7267;--mountain-slope-a:#315b50;--mountain-slope-b:#719078;
+  --mountain-ridge:#355c4d;--mountain-meadow:#53745c;--mountain-front-ridge:#2c5046;--mountain-ground:#607962;
+  --mountain-far-pine:#315544;--mountain-mid-pine:#24483e;--mountain-close-pine:#183b35;--mountain-grass:#3e6152;
+  --mountain-trunk:#69756a;--mountain-pine-glint:#91ad96;--mountain-route-base:#e9e7cb;--mountain-route-walked:#172f29;
+}
+.living-world path,.living-world .sky-top,.living-world .sky-horizon {transition:fill .85s ease,stop-color .85s ease,stroke .85s ease}
+.sky-top{stop-color:var(--world-sky-top)}.sky-horizon{stop-color:var(--world-sky-end)}
+.world-night,.world-sun,.world-growth{transition:opacity .8s ease}
+.world-night,.world-growth{opacity:0}.world-sun{opacity:1}
+[data-period="night"] .world-night{opacity:1}[data-period="night"] .world-sun{opacity:0}
+.world-cloud{opacity:.53;animation:cloud-drift 27s ease-in-out infinite alternate;animation-play-state:paused}
+.cloud-two{animation-duration:37s;animation-direction:alternate-reverse;opacity:.35}
+.living-world:not(.world-moving) .ridge-flag,.living-world:not(.world-moving) .ridge-leaves{animation-play-state:paused}
+.world-moving .world-cloud{animation-play-state:running}
+@keyframes cloud-drift{from{transform:translateX(-14px)}to{transform:translateX(27px)}}
+[data-stage="1"] .growth-one,[data-stage="2"] :is(.growth-one,.growth-two),[data-stage="3"] :is(.growth-one,.growth-two,.growth-three),[data-stage="4"] .world-growth{opacity:1}
+.mountain-progress-caption{top:7px;padding:8px 10px;border-radius:13px;background:var(--color-bg);box-shadow:0 1px 9px #17251e14;max-width:48%;line-height:1.3}
+.world-caption{display:block;font-size:10px;color:var(--color-text-muted);margin-top:6px}
+@media(prefers-reduced-motion:reduce){.world-cloud,.living-world .ridge-flag,.living-world .ridge-leaves{animation:none!important}}
