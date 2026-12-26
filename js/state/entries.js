@@ -35,7 +35,7 @@ export function setEntry(habitId, dateKey, value) {
   } else {
     state.entries[habitId][dateKey] = value;
   }
-  saveState(state);
+  return saveState(state);
 }
 
 export function clearEntry(habitId, dateKey) {

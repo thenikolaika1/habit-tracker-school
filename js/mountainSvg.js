@@ -1,3 +1,4 @@
+import { motionAllowed } from "./components/motion.js";
 import { worldPeriod, worldStage, ASCENT_STAGES, PERIOD_LABELS } from "./logic/livingWorld.js";
 
 // Both the painted trail and the marker use the browser's arc-length geometry.
@@ -125,7 +126,7 @@ export function setMountainProgress(svg, progress) {
   const length = path.getTotalLength();
   const time = performance.now();
   function paint(now) {
-    const t = (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) ? 1 : Math.min(1, (now-time)/380);
+    const t = !motionAllowed(svg) ? 1 : Math.min(1, (now-time)/380);
     motion.value = start + (progress-start)*(1-(1-t)**3);
     const point = path.getPointAtLength(length*motion.value);
     marker.setAttribute("transform", `translate(${point.x} ${point.y})`);
@@ -158,7 +159,7 @@ export function syncLivingWorld() {
   if (!current) return;
   const period = worldPeriod();
   current.dataset.period = period;
-  current.classList.toggle("world-moving", inView && !document.hidden);
+  current.classList.toggle("world-moving", inView && !document.hidden && !current.closest("[inert]"));
   const caption = current.parentElement.querySelector(".world-caption");
   if (caption) caption.textContent = PERIOD_LABELS[period] + " · " + ASCENT_STAGES[Number(current.dataset.stage)];
 }

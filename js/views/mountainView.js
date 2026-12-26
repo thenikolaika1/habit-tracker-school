@@ -1,3 +1,4 @@
+import { animateNumber,completionHaptic } from "../components/motion.js";
 import { refreshIntelligence } from "../components/intelligencePanel.js";
 import { loadState } from "../state/storage.js";
 import { pauseStatus } from "../state/pause.js";
@@ -139,27 +140,13 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   wireMonthNav(container);
 }
 
-const statFrames = new WeakMap();
-
-function displayStat(el, value, animate) {
-  const target = String(value);
-  if (el.dataset.target === target) return;
-  el.dataset.target = target;
-  cancelAnimationFrame(statFrames.get(el));
-  const start = parseInt(el.textContent, 10);
-  const end = parseInt(target, 10);
-  if (!animate || start === end || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    el.textContent = target;
-    return;
-  }
-  const suffix = target.endsWith("%") ? "%" : "";
-  const since = performance.now();
-  function frame(now) {
-    const t = Math.min(1, (now - since) / 240);
-    el.textContent = Math.round(start + (end - start) * (1 - (1 - t) ** 3)) + suffix;
-    if (t < 1 && el.isConnected) statFrames.set(el, requestAnimationFrame(frame));
-  }
-  statFrames.set(el, requestAnimationFrame(frame));
+function displayStat(el,value,animate){
+ const target=String(value);
+ if(el.dataset.target===target)return;
+ el.dataset.target=target;
+ const suffix=target.endsWith("%")?"%":"";
+ if(animate)animateNumber(el,parseInt(target,10),suffix);
+ else animateNumber(el,parseInt(target,10),suffix,parseInt(target,10));
 }
 
 function patchMountainView(container, stats, tKey, vm, viewedData) {
@@ -440,7 +427,7 @@ function wireTodayList(container, stats, tKey) {
     if (type === "boolean") {
       item.querySelector('[data-action="toggle"]').onclick = () => {
         const currentlyDone = item.classList.contains("is-done");
-        setEntry(habitId, tKey, !currentlyDone);
+        if(setEntry(habitId,tKey,!currentlyDone)&&!currentlyDone)completionHaptic();
       };
     } else {
       const input = item.querySelector('[data-action="number"]');
@@ -456,7 +443,7 @@ function wireTodayList(container, stats, tKey) {
           return;
         }
         const num = Number(raw);
-        if (!Number.isNaN(num) && num >= 0) setEntry(habitId, tKey, num);
+        if (!Number.isNaN(num) && num >= 0) {const wasDone=item.classList.contains("is-done");if(setEntry(habitId,tKey,num)&&!wasDone&&num>0)completionHaptic();}
       };
       input.onchange=commit;
       input.onblur=commit;

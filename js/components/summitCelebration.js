@@ -3,7 +3,7 @@ import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
 import { todayParts, monthKey } from "../logic/dateUtils.js";
 import { summitResult, recoverPastSummits } from "../logic/summits.js";
-import { buildMountainSvg, setMountainProgress } from "../mountainSvg.js";
+import { buildMountainSvg, setMountainProgress,syncLivingWorld } from "../mountainSvg.js";
 import { summitCardHtml, saveSummitImage } from "./summitCard.js";
 let active=false;
 
@@ -28,7 +28,7 @@ function showCelebration(record){
  const root=document.getElementById("celebration-root");
  if(!root)return;
  active=true;
- const app=document.getElementById("app");if(app)app.inert=true;
+ const app=document.getElementById("app");if(app)app.inert=true;syncLivingWorld();
  const previousFocus=document.activeElement;
  const mountain=buildMountainSvg(.94).replace(/(id="|href="#|url\(#)([\w-]+)/g,"$1summit-scene-$2");
  root.innerHTML=`<div class="summit-celebration" role="dialog" aria-modal="true" aria-label="Вершина покорена" tabindex="-1">
@@ -37,7 +37,7 @@ function showCelebration(record){
  const dialog=root.firstElementChild,scene=dialog.querySelector(".summit-cinematic"),results=dialog.querySelector(".summit-results");
  let timer, markerTimer;
  const skip=()=>{clearTimeout(timer);clearTimeout(markerTimer);scene.hidden=true;results.hidden=false;dialog.querySelector("#summit-save").focus();};
- const close=()=>{clearTimeout(timer);clearTimeout(markerTimer);document.removeEventListener("keydown",keyHandler);document.removeEventListener("visibilitychange",visibility);root.innerHTML="";if(app)app.inert=false;active=false;previousFocus?.isConnected&&previousFocus.focus();};
+ const close=()=>{clearTimeout(timer);clearTimeout(markerTimer);document.removeEventListener("keydown",keyHandler);document.removeEventListener("visibilitychange",visibility);root.innerHTML="";if(app)app.inert=false;syncLivingWorld();active=false;previousFocus?.isConnected&&previousFocus.focus();};
  const keyHandler=e=>{if(e.key==="Escape"){results.hidden?skip():close();}else if(e.key==="Tab"){const buttons=[...dialog.querySelectorAll("button")].filter(b=>!b.closest("[hidden]"));if(buttons.length&&((e.shiftKey&&document.activeElement===buttons[0])||(!e.shiftKey&&document.activeElement===buttons.at(-1)))){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();}}};
  const visibility=()=>{if(document.hidden)skip();};
  document.addEventListener("keydown",keyHandler);document.addEventListener("visibilitychange",visibility);

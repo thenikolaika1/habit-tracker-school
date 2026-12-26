@@ -37,8 +37,16 @@ const server=createServer(async(req,res)=>{
  }
  const ctx=await browser.newContext({viewport:{width:390,height:844}});
  const page=await ctx.newPage();
- await page.addInitScript(()=>localStorage.setItem("habit-tracker-school:v1",JSON.stringify({habits:[],entries:{},meta:{onboardingCompleted:true}})));
+ await page.addInitScript(()=>{window.haptics=[];Object.defineProperty(navigator,"vibrate",{value:n=>{window.haptics.push(n);return true}});localStorage.setItem("habit-tracker-school:v1",JSON.stringify({habits:[{id:"test",name:"Тест",type:"boolean",createdAt:"2026-12-01T12:00:00Z",icon:"🌱"}],entries:{},meta:{onboardingCompleted:true,firstAscentStart:"2026-12-01"}}));});
+ await page.clock.setFixedTime(new Date("2026-12-26T12:00:00Z"));
  await page.goto("http://127.0.0.1:"+server.address().port+"/#/progress");
+ await page.locator(".living-world.world-moving").waitFor();
+ await page.evaluate(()=>{window.originalMarker=document.querySelector(".route-marker");window.originalBar=document.querySelector("#today-bar");});
+ const mark=page.locator('.today-item[data-habit-id="test"] button');
+ await mark.click();await mark.click();await mark.click();
+ assert.deepEqual(await page.evaluate(()=>window.haptics),[12,12]);
+ assert.equal(await page.evaluate(()=>window.originalMarker===document.querySelector(".route-marker")&&window.originalBar===document.querySelector("#today-bar")),true);
+ await page.locator(".mountain-wrap").evaluate(el=>el.scrollIntoView({block:"center"}));
  await page.locator(".living-world.world-moving").waitFor();
  await page.locator("#progress-calendar-section").evaluate(e=>e.scrollIntoView({block:"start"}));
  await page.locator(".living-world:not(.world-moving)").waitFor({state:"attached"});

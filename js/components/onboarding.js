@@ -3,7 +3,7 @@
 // Replayed tours never offer to write habits, marks or points.
 import { loadState,saveState } from "../state/storage.js";
 import { addHabit } from "../state/habits.js";
-import { buildMountainSvg,setMountainProgress } from "../mountainSvg.js";
+import { buildMountainSvg,setMountainProgress,syncLivingWorld } from "../mountainSvg.js";
 import { uiIcon } from "../uiIcons.js";
 import { summitMedal } from "./summitCard.js";
 import { todayKey,isGlobalPauseDay } from "../logic/dateUtils.js";
@@ -21,7 +21,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 export function startOnboarding({force=false}={}){
  const state=loadState();if(active||(!force&&state.meta.onboardingCompleted))return;
  active={step:0,name:"",done:false,replay:force||state.habits.length>0};
- previousFocus=document.activeElement;document.getElementById("app").inert=true;mount();
+ previousFocus=document.activeElement;document.getElementById("app").inert=true;syncLivingWorld();mount();
  document.addEventListener("keydown",keyHandler);
 }
 export function onOnboardingTick(){} // App render hook retained for compatibility.
@@ -44,7 +44,7 @@ function finish(create,mark=false){
   document.querySelector("#tour-status").textContent="Не удалось сохранить завершение обучения. Попробуй ещё раз.";return;
  }
  active=null;document.removeEventListener("keydown",keyHandler);
- document.getElementById("onboarding-root").innerHTML="";document.getElementById("app").inert=false;
+ document.getElementById("onboarding-root").innerHTML="";document.getElementById("app").inert=false;syncLivingWorld();
  if(create)location.hash="#/progress";else previousFocus?.isConnected&&previousFocus.focus();
 }
 function mountain(progress) {

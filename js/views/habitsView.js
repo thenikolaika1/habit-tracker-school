@@ -1,3 +1,4 @@
+import { completionHaptic } from "../components/motion.js";
 import { natureHeader } from "../components/natureHeader.js";
 import { uiIcon } from "../uiIcons.js";
 import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
@@ -128,7 +129,7 @@ function wireHabitsList(container) {
     card.onclick=e=>{if(!e.target.closest("button,a,input,.habit-expand-panel")) setOpen();};
     card.querySelector("[data-action='edit']").onclick=()=>openEditHabitModal(id);
     const mark=card.querySelector("[data-action='mark']");
-    if(mark) mark.onclick=()=>setEntry(id,todayKey(),mark.getAttribute("aria-pressed")!=="true");
+    if(mark) mark.onclick=()=>{const done=mark.getAttribute("aria-pressed")!=="true";if(setEntry(id,todayKey(),done)&&done)completionHaptic();};
   });
 }
 
