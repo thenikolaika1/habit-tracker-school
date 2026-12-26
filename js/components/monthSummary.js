@@ -88,7 +88,7 @@ export function renderAllHabitsMonthSummary(perHabit, year, month, ctx=null) {
   }
   if (rows === "") return "";
   return `
-    <h3 class="section-heading">Итоги месяца</h3>
+    <h2 class="section-heading">Итоги месяца</h2>
     <div class="card month-habits-summary">
       <ul class="month-habits-summary-list">${rows}</ul>
     </div>`;

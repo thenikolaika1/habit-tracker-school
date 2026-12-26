@@ -10,6 +10,7 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   closingBackdrop?.remove();
   closingBackdrop=null;
   const previousFocus=document.activeElement;
+  const app=document.getElementById("app"), wasInert=app?.inert;
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
@@ -48,6 +49,7 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
     }
     document.removeEventListener("keydown", onKeydown);
     if (activeModal === controller) activeModal = null;
+    if(app)app.inert=Boolean(wasInert);
     if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
     if (onClose) onClose();
   };
@@ -73,6 +75,7 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   activeModal = controller;
 
   sheet.querySelector(".modal-close").focus({preventScroll:true});
+  if(app)app.inert=true;
   if (onMount) onMount(sheet, close);
 
   return controller;

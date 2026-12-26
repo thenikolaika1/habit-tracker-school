@@ -57,7 +57,7 @@ export function renderHabitsView(container) {
 
       ${finished.length > 0 ? completedHabitsHtml(finished, completedOpen) : ""}
 
-      <h3 class="section-heading">Популярные привычки</h3>
+      <h2 class="section-heading">Популярные привычки</h2>
       <div class="popular-habits-row">${popularHabitsHtml()}</div>
     </section>
     <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">${uiIcon("plus")}</button>

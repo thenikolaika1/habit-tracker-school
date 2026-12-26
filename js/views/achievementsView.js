@@ -45,9 +45,9 @@ export function renderAchievementsView(container) {
 
       <div class="award-summary"><div class="award-count"><span class="summary-emblem">${uiIcon("trophy")}</span><div><strong data-count="awards">${earnedAchievements.length+passedChallenges.length}</strong><small>Наград в коллекции</small></div></div><div class="award-breakdown"><div><b>${earnedAchievements.length}</b> Особых</div><div><b>${passedChallenges.length}</b> Испытаний</div></div></div>
       <section class="summit-collection" id="summit-collection"></section>
-      <h3 class="section-heading">Особые достижения</h3>
+      <h2 class="section-heading">Особые достижения</h2>
       <div class="award-grid">${achievementCards}</div>
-      <h3 class="section-heading">Пройденные испытания</h3>
+      <h2 class="section-heading">Пройденные испытания</h2>
       ${
         passedChallenges.length === 0
           ? `<div class="empty-state card"><span class="empty-symbol">${uiIcon("medal")}</span><p>Пока ни одно испытание не пройдено — загляните во вкладку «Испытания».</p></div>`
@@ -56,7 +56,7 @@ export function renderAchievementsView(container) {
 
       ${
         unfinishedChallenges.length > 0
-          ? `<h3 class="section-heading">Незавершённые попытки</h3>
+          ? `<h2 class="section-heading">Незавершённые попытки</h2>
              <div class="achievements-grid">${unfinishedCards}</div>`
           : ""
       }

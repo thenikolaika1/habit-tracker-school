@@ -144,7 +144,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
         </div>
         <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points","laurel"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak","star"],[viewedData.series,"Дней подряд","stat-series","flame"]].map(([n,label,id,kind])=>`<div class="stat-pill">${ascentStatIcon(kind)}<div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
       </div>
-      <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
+      <div class="section-line"><h2 class="section-heading">Сегодня</h2><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
       <div id="smart-flex-section"></div>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
@@ -305,7 +305,7 @@ function progressCalendarHtml(monthStats, year, month) {
   const closed=!isCurrentMonth({year,month});
 
   return `
-    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>${pickerButton("progress-calendar-picker","Выбрать месяц календаря")}<button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${closed?"":"disabled"}>${iconChevronRight()}</button></div></div>
+    <div class="section-line"><h2 class="section-heading">Календарь месяца</h2><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>${pickerButton("progress-calendar-picker","Выбрать месяц календаря")}<button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${closed?"":"disabled"}>${iconChevronRight()}</button></div></div>
     ${closed?`<div class="calendar-closed">${uiIcon("lock")} Закрытый месяц · только просмотр</div>`:""}
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
     <div class="calendar-grid" id="progress-cal-grid">

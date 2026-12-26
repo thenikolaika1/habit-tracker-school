@@ -10,7 +10,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.5 · Premium Experience (PWA v67)";
+const APP_VERSION = "3.5.1 · Accessibility & Polish (PWA v68)";
 
 function updateSettings(patch) {
   const state = loadState();
@@ -34,22 +34,22 @@ export function renderSettingsView(container) {
       ${natureHeader("Настройки")}
 
       <div class="settings-intro"><span class="settings-emblem">${uiIcon("mountain")}</span><div><strong>Habit Mountain</strong><small>Личный трекер · данные на устройстве</small></div></div>
-      <h3 class="section-heading">Оформление</h3>
+      <h2 class="section-heading">Оформление</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconTheme()}</span>
         <div class="settings-row-label">
           <div class="settings-row-title">Тема</div>
           <div class="settings-row-desc">Светлая, тёмная или как в системе</div>
         </div>
-        <div class="segmented settings-theme-picker" id="theme-picker" style="--theme-index:${["light","system","dark"].indexOf(settings.theme)}">
+        <div class="segmented settings-theme-picker" id="theme-picker" role="group" aria-label="Тема оформления" style="--theme-index:${["light","system","dark"].indexOf(settings.theme)}">
           <span class="theme-indicator" aria-hidden="true"></span>
-          <button type="button" data-value="light" class="${settings.theme === "light" ? "is-active" : ""}">Светлая</button>
-          <button type="button" data-value="system" class="${settings.theme === "system" ? "is-active" : ""}">Авто</button>
-          <button type="button" data-value="dark" class="${settings.theme === "dark" ? "is-active" : ""}">Тёмная</button>
+          <button type="button" data-value="light" aria-pressed="${settings.theme === "light"}" class="${settings.theme === "light" ? "is-active" : ""}">Светлая</button>
+          <button type="button" data-value="system" aria-pressed="${settings.theme === "system"}" class="${settings.theme === "system" ? "is-active" : ""}">Авто</button>
+          <button type="button" data-value="dark" aria-pressed="${settings.theme === "dark"}" class="${settings.theme === "dark" ? "is-active" : ""}">Тёмная</button>
         </div>
       </div>
 
-      <h3 class="section-heading">Привычки</h3>
+      <h2 class="section-heading">Привычки</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconUnit()}</span>
         <div class="settings-row-label">
@@ -57,15 +57,15 @@ export function renderSettingsView(container) {
           <div class="settings-row-desc">Подставляется в форму новой числовой привычки</div>
         </div>
         <div class="settings-dropdown" id="default-unit-dropdown">
-          <button type="button" class="settings-dropdown-trigger" id="default-unit-trigger" aria-haspopup="listbox" aria-expanded="false">
+          <button type="button" class="settings-dropdown-trigger" id="default-unit-trigger" aria-haspopup="listbox" aria-controls="default-unit-menu" aria-label="Единица измерения по умолчанию: ${escapeHtml(settings.defaultUnit)}" aria-expanded="false">
             <span class="settings-dropdown-trigger-icon">${UNIT_ICONS[settings.defaultUnit] || ""}</span>
             <span class="settings-dropdown-trigger-label">${settings.defaultUnit}</span>
             <span class="settings-dropdown-chevron">${iconChevronDown()}</span>
           </button>
-          <div class="settings-dropdown-menu" id="default-unit-menu" role="listbox" hidden>
+          <div class="settings-dropdown-menu" id="default-unit-menu" role="listbox" aria-label="Единица измерения" hidden>
             ${UNITS.map(
               (u) => `
-              <button type="button" role="option" class="settings-dropdown-option${u === settings.defaultUnit ? " is-selected" : ""}" data-value="${u}" aria-selected="${u === settings.defaultUnit}">
+              <button type="button" role="option" tabindex="-1" class="settings-dropdown-option${u === settings.defaultUnit ? " is-selected" : ""}" data-value="${u}" aria-selected="${u === settings.defaultUnit}">
                 <span class="settings-dropdown-option-icon">${UNIT_ICONS[u] || ""}</span>
                 <span class="settings-dropdown-option-label">${u}</span>
               </button>`
@@ -84,7 +84,7 @@ export function renderSettingsView(container) {
       </div>
       ${deletedHabits.length > 0 ? deletedHabitsSectionHtml(deletedHabits) : ""}
 
-      <h3 class="section-heading">Уведомления</h3>
+      <h2 class="section-heading">Уведомления</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconBell()}</span>
         <div class="settings-row-label">
@@ -96,7 +96,7 @@ export function renderSettingsView(container) {
         </button>
       </div>
 
-      <h3 class="section-heading">Данные</h3>
+      <h2 class="section-heading">Данные</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconDownload()}</span>
         <div class="settings-row-label">
@@ -125,7 +125,7 @@ export function renderSettingsView(container) {
         <button type="button" class="btn btn-danger" id="reset-account-btn">Сбросить</button>
       </div>
 
-      <h3 class="section-heading">Обучение</h3>
+      <h2 class="section-heading">Обучение</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconHelp()}</span>
         <div class="settings-row-label">
@@ -135,7 +135,7 @@ export function renderSettingsView(container) {
         <button type="button" class="btn" id="replay-onboarding-btn">Показать</button>
       </div>
 
-      <h3 class="section-heading">О приложении</h3>
+      <h2 class="section-heading">О приложении</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconInfo()}</span>
         <div class="settings-about-text">
@@ -183,7 +183,7 @@ function deletedHabitsSectionHtml(deletedHabits) {
     )
     .join("");
   return `
-    <h3 class="section-heading">Удалённые привычки</h3>
+    <h2 class="section-heading">Удалённые привычки</h2>
     ${rows}`;
 }
 
@@ -205,7 +205,11 @@ function wireSettings(container) {
     });
   };
   container.querySelectorAll("#theme-picker button").forEach((btn) => {
-    btn.addEventListener("click", () => updateSettings({ theme: btn.dataset.value }));
+    btn.addEventListener("click", () => {
+      const value=btn.dataset.value, restoreFocus=document.activeElement===btn;
+      updateSettings({ theme: value });
+      if(restoreFocus)container.querySelector(`#theme-picker button[data-value="${value}"]`)?.focus({preventScroll:true});
+    });
   });
 
   wireUnitDropdown(container);
@@ -364,18 +368,34 @@ function wireUnitDropdown(container) {
   // meant to open.
   trigger.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (menu.hidden) open();
+    if (menu.hidden) {open();if(e.detail===0)focusSelected();}
     else close();
   });
 
+  const options=[...menu.querySelectorAll('[role="option"]')];
+  const focusSelected=()=> (options.find(opt=>opt.getAttribute("aria-selected")==="true")||options[0])?.focus();
   trigger.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") close();
+    if(e.key==="Escape"){close();return;}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+      e.preventDefault();if(menu.hidden)open();focusSelected();
+    }
+  });
+  menu.addEventListener("keydown",e=>{
+    const index=options.indexOf(document.activeElement);
+    if(e.key==="Escape"){e.preventDefault();close();trigger.focus();return;}
+    if(e.key==="Tab"){close();trigger.focus();return;}
+    if(!["ArrowDown","ArrowUp","Home","End"].includes(e.key))return;
+    e.preventDefault();
+    const next=e.key==="Home"?0:e.key==="End"?options.length-1:(index+(e.key==="ArrowDown"?1:-1)+options.length)%options.length;
+    options[next]?.focus();
   });
 
   menu.querySelectorAll(".settings-dropdown-option").forEach((opt) => {
     opt.addEventListener("click", () => {
-      updateSettings({ defaultUnit: opt.dataset.value });
+      const restoreFocus=document.activeElement===opt;
       close();
+      updateSettings({ defaultUnit: opt.dataset.value });
+      if(restoreFocus)container.querySelector("#default-unit-trigger")?.focus({preventScroll:true});
     });
   });
 }

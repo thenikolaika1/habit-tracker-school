@@ -33,7 +33,7 @@
  width:42px;height:42px;border-radius:14px;background:var(--pe-soft-green);color:var(--pe-green);box-shadow:inset 0 1px 0 #ffffff29;
 }
 .habit-expand {min-height:44px;gap:3px;text-align:left}
-.habit-expand strong,.smart-card-head h4,.today-item-name {font-weight:700;color:var(--pe-ink);font-size:16px;letter-spacing:-.016em}
+.habit-expand strong,.smart-card-head :is(h2,h3),.today-item-name {font-weight:700;color:var(--pe-ink);font-size:16px;letter-spacing:-.016em}
 .habit-expand small,.smart-card-head small,.today-item-streak {font-weight:500;color:var(--pe-muted);line-height:1.35;font-size:12px}
 .habit-compact-head .media-card-icon-btn{width:44px;height:44px;border-radius:var(--pe-control);background:var(--pe-tint);color:var(--pe-green)}
 .habit-compact-head .habit-mark,.today-list button.today-check {width:44px;height:44px;border-radius:50%;border:1.5px solid var(--pe-line);background:var(--pe-tint);flex:none;color:var(--pe-green)}
@@ -51,7 +51,7 @@
 .smart-section {margin:24px 0}
 .smart-card{padding:15px}
 .smart-card-head {margin-bottom:13px}
-.smart-card-head h4{font-size:17px}
+.smart-card-head :is(h2,h3){font-size:17px}
 .smart-period-summary{gap:10px;padding:12px;border:1px solid var(--pe-border);border-radius:15px;background:var(--pe-tint)}
 .smart-period-top{gap:6px}
 .smart-period-pill{background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:8px;color:var(--pe-muted);font-size:11px}
@@ -189,7 +189,7 @@
 .summit-collection{background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:22px;padding:14px;box-shadow:var(--pe-shadow)}
 .collection-heading{gap:6px;margin-bottom:13px;align-items:flex-start}
 .collection-heading small{font-size:9px;letter-spacing:.085em;color:var(--pe-muted)}
-.collection-heading h3{font-size:clamp(20px,5.8vw,26px);letter-spacing:-.035em;line-height:1.05;margin-top:4px;color:var(--pe-ink)}
+.collection-heading h2{font-size:clamp(20px,5.8vw,26px);letter-spacing:-.035em;line-height:1.05;margin-top:4px;color:var(--pe-ink)}
 .collection-heading .date-picker-trigger{background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:12px}
 .collection-year-stats{background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:14px;gap:0;padding:7px 2px;margin-bottom:9px}
 .collection-year-stats>div{background:none;padding:7px;min-width:0;border-radius:0}
@@ -207,7 +207,7 @@
 .collection-medal small{font-size:10px;color:var(--pe-muted);font-weight:550}
 .collection-medal.is-earned small{color:var(--pe-green);font-weight:700}
 .collection-note{color:var(--pe-muted);font-size:11.5px}
-.summit-collection h4{font:700 18px var(--font-display);margin-top:15px}
+.summit-collection h3{font:700 18px var(--font-display);margin-top:15px}
 .collection-history-row{border:1px solid var(--pe-border);background:var(--pe-tint);border-radius:12px;min-height:49px;padding:10px}
 .collection-history-row small{color:var(--pe-muted)}
 .view .award-tile{min-height:145px;border-radius:16px;gap:9px}
@@ -279,10 +279,113 @@
 .premium-day-symbol svg{width:25px;height:25px}
 .challenge-deadline{display:block;color:var(--pe-muted);font-size:10.5px;font-weight:600;margin-top:3px}
 .collection-records{margin-top:15px;padding:11px;background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:14px}
-.collection-records h4{margin:0 0 6px;font-size:17px;color:var(--pe-ink)}
+.collection-records h3{margin:0 0 6px;font-size:17px;color:var(--pe-ink)}
 .collection-records>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;color:var(--pe-muted);font-size:12px}
 .collection-records>div+div{border-top:1px solid var(--pe-border)}
 .collection-records strong{color:var(--pe-green);white-space:nowrap;font-size:14px}
 .progress-calendar .calendar-day.is-selected{outline:none;box-shadow:0 0 0 2px var(--pe-green)}
 .progress-calendar .calendar-day.is-selected:focus-visible{outline:2px solid var(--pe-green);outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.progress-calendar .calendar-day{transition:transform 160ms ease,background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease}}
+
+/* Accessibility & Polish v68. Preserve the Immersive Mountain hero,
+   approved palette, collection medal artwork and 66px navigation geometry. */
+:root {
+ --pe-warning-ink:#84501e;
+ --pe-control-outline:#607960;
+ --pe-focus:#347043;
+ --pe-small-label:12px;
+}
+:root[data-theme="dark"] {
+ --pe-warning-ink:#e8bd87;
+ --pe-control-outline:#8fab92;
+ --pe-focus:#a4d391;
+}
+:where(.view,.modal-sheet) :is(input,textarea)::placeholder{color:var(--pe-muted);opacity:1}
+.difficulty-label.is-medium{color:var(--pe-warning-ink)}
+.award-breakdown,.award-breakdown b{color:#f4faef}
+.progress-calendar .calendar-day.is-future{
+ opacity:1;color:var(--pe-muted);border-color:var(--pe-control-outline);background:transparent;
+}
+.progress-calendar .calendar-day.is-future.is-selected{background:var(--pe-tint);color:var(--pe-ink)}
+.progress-calendar .calendar-day-ring-track,.progress-calendar .calendar-day.is-done .calendar-day-ring-track{stroke:var(--pe-control-outline);opacity:1}
+.progress-calendar .calendar-day.is-partial .calendar-day-ring-progress{stroke:var(--pe-ring)}
+.progress-calendar .calendar-day.is-paused{border-color:var(--pe-control-outline)}
+.premium-cal-key i{border-color:var(--pe-control-outline)}
+.premium-cal-key .legend-counted{border-color:var(--pe-green) var(--pe-green) var(--pe-green) var(--pe-control-outline)}
+.premium-cal-key .legend-partial{border-color:var(--pe-ring) var(--pe-control-outline) var(--pe-control-outline) var(--pe-control-outline)}
+/* Distinct focus indicator even on already selected / filled surfaces. */
+:where(.view,.modal-sheet,.tabbar,.summit-celebration) :is(button,a,summary,[role=button]):focus-visible,
+.fab:focus-visible{outline:2px solid var(--pe-focus);outline-offset:3px}
+.progress-calendar .calendar-day:focus-visible{outline:2px solid var(--pe-focus);outline-offset:1px}
+:where(.view,.modal-sheet) :is(input,textarea,select):focus-visible{outline:2px solid var(--pe-focus);outline-offset:2px}
+#view-container{scroll-padding-block:16px 24px}
+#view-container:has(#add-habit-fab){scroll-padding-bottom:88px}
+.tab-item{font-size:clamp(10px,3vw,11.5px);font-weight:650}
+.tab-item span:last-child{line-height:1.12}
+/* Keep the 31px icon aligned with the incumbent animated indicator. */
+.tab-item{gap:1px}
+.progress-calendar .progress-month-nav-btn{width:44px;min-width:44px}
+.progress-calendar .calendar-cell{padding:0}
+.progress-calendar .calendar-day{min-height:36px}
+.progress-calendar .calendar-day-ring{inset:2px;width:calc(100% - 4px);height:calc(100% - 4px)}
+.calendar-deadline{font-size:9px;bottom:11%}
+.premium-cal-key{gap:8px 12px}
+.premium-cal-key span,.premium-cal-key .legend-deadline,.calendar-closed,.day-report-date small,
+.smart-period-pill,.smart-period-state,.smart-card .smart-disclaimer,.smart-pending,
+.collection-heading small,.collection-year-stats small,.collection-medal small,.collection-history-row small,
+.collection-note,.award-tile .settings-row-desc,.challenge-deadline,.difficulty-label{
+ font-size:var(--pe-small-label);line-height:1.35;
+}
+.premium-cal-key span{min-width:0}
+.calendar-deadline{font-weight:750}
+.month-habits-summary-row{grid-template-columns:34px minmax(0,1fr) minmax(0, min(43%, 148px));align-items:start;gap:5px 9px}
+.month-habits-summary-name,.month-habits-summary-value{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:none;text-overflow:clip}
+.month-habits-summary-value{font-size:12px;line-height:1.35;text-align:right;font-variant-numeric:tabular-nums}
+.month-habits-summary-row .daily-track{grid-column:2/-1;width:100%;min-width:0}
+.habit-expand span,.habit-expand strong,.habit-expand small,.today-item-name,.today-item-streak,
+.smart-value>* ,.smart-changes li span,.smart-local-daily>span,.collection-records strong{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.habit-expand span{flex:1}
+.habit-expand>.ui-icon{flex:none}
+.smart-period-pill{white-space:normal;overflow-wrap:anywhere}
+.smart-goal-details summary{min-height:44px}
+.smart-value>strong{max-width:100%}
+.collection-medal small{overflow-wrap:anywhere}
+.settings-toggle{height:44px;min-height:44px;background:transparent;box-shadow:none}
+.settings-toggle::before{inset:8px 0;border-radius:999px;background:var(--pe-control-outline)}
+.settings-toggle.is-on{background:transparent}
+.settings-toggle.is-on::before{background:var(--pe-green)}
+.settings-toggle-knob{top:11px}
+.settings-toggle:focus-visible{outline-offset:1px}
+/* Avoid the persistent FAB; when a dialog is open reserve a separate toast
+   band rather than covering fields. The live region remains persistent. */
+body:has(#add-habit-fab):not(:has(.modal-backdrop:not(.is-closing))) .app-toast{
+ left:max(12px,calc((100% - var(--app-width))/2 + 12px));
+ max-width:min(calc(100vw - 108px),calc(var(--app-width) - 108px));
+ transform:translateY(8px);
+}
+body:has(#add-habit-fab):not(:has(.modal-backdrop:not(.is-closing))) .app-toast.is-visible{transform:translateY(0)}
+body:has(.modal-backdrop:not(.is-closing)) .app-toast{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto}
+body:has(.app-toast.is-visible) .modal-backdrop:not(.is-closing){padding-top:calc(env(safe-area-inset-top,0px) + 80px)}
+body:has(.app-toast.is-visible) .modal-backdrop:not(.is-closing) .modal-sheet{
+ max-height:calc(var(--modal-visual-height,100dvh) - env(safe-area-inset-top,0px) - 94px);
+}
+@media(max-width:350px){
+ .tab-item{font-size:10px}
+ .progress-calendar .calendar-grid{gap:2px}
+ .progress-calendar .calendar-day{min-height:36px;font-size:12px}
+ .calendar-deadline{font-size:8px}
+ .premium-cal-key{gap:6px 10px}
+ .collection-heading small{font-size:11px}
+ .collection-year-stats small,.collection-medal small{font-size:11px}
+ .month-habits-summary-row{grid-template-columns:32px minmax(0,1fr) minmax(0, 43%);gap:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){.settings-toggle,.settings-toggle-knob{transition:none!important}}
+:root{--pe-calendar-track:#7d8e79;--pe-calendar-arc:#255332}
+:root[data-theme="dark"]{--pe-calendar-track:#819984;--pe-calendar-arc:#a4d391}
+.progress-calendar .calendar-day-ring-track,.progress-calendar .calendar-day.is-done .calendar-day-ring-track{
+ stroke:var(--pe-calendar-track);stroke-width:1.4
+}
+.progress-calendar .calendar-day-ring-progress,.progress-calendar .calendar-day.is-done .calendar-day-ring-progress,
+.progress-calendar .calendar-day.is-partial .calendar-day-ring-progress{stroke:var(--pe-calendar-arc);stroke-width:2.5}
+.progress-calendar .calendar-day.is-perfect .calendar-day-ring-progress{stroke:var(--pe-green);stroke-width:2.65}
+.premium-cal-key .legend-partial,.premium-cal-key .legend-counted{border-top-color:var(--pe-calendar-arc)}

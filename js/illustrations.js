@@ -520,6 +520,10 @@ const PHOTO_BY_EMOJI = {
  * app draws its own name/scrim on top instead, so there's one consistent
  * label style whether the card ended up with a photo or a drawn scene.
  */
+// Runtime WebP derivatives are cached offline. Original author PNGs remain
+// in the repository; their logical identities and object-position are unchanged.
+const runtimePhoto = filename => filename.replace(/\.png$/,".webp");
+
 function heroPhotoFrame(filename, alt, icon) {
   // data-fallback-icon lets wirePhotoFallback() below rebuild the *same*
   // themed SVG scene heroIllustrationForHabit() would have picked for this
@@ -533,12 +537,12 @@ function heroPhotoFrame(filename, alt, icon) {
   // project) the Artifact-preview bundler inlining every photo as a
   // `data:` URI would each silently break a `[src$="filename.png"]`
   // selector without any error, and did exactly that here once already.
-  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-icon="${icon}" />`;
+  return `<img class="habit-hero-photo" src="./assets/habits/${runtimePhoto(filename)}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-icon="${icon}" />`;
 }
 
 /** Same full-bleed treatment as heroPhotoFrame(), for a category-matched photo (logic/categories.js) instead of an emoji-matched one — data-fallback-category lets wirePhotoFallback() below pick the right themed SVG scene (or the generic default) if the file 404s. */
 function categoryPhotoFrame(categoryId, filename, alt) {
-  return `<img class="habit-hero-photo" src="./assets/habits/${filename}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-category="${categoryId}" />`;
+  return `<img class="habit-hero-photo" src="./assets/habits/${runtimePhoto(filename)}" data-photo="${filename}" alt="${alt}" loading="lazy" data-fallback-category="${categoryId}" />`;
 }
 
 // SVG-scene fallback for a category photo that fails to load — only
@@ -828,7 +832,7 @@ const CHALLENGE_HERO_BY_ID = {
 
 /** Wraps a real medal photo in the same full-bleed absolute-fill treatment as heroPhotoFrame(), sized/cropped for the wide challenge/achievement card instead of the habit hero's taller box (see .challenge-hero-photo). */
 function medalHeroFrame(filename, alt, id) {
-  return `<img class="challenge-hero-photo" src="./assets/habits/${filename}" alt="${alt}" loading="lazy" data-fallback-challenge-id="${id}" />`;
+  return `<img class="challenge-hero-photo" src="./assets/habits/${runtimePhoto(filename)}" alt="${alt}" loading="lazy" data-fallback-challenge-id="${id}" />`;
 }
 
 /** Picks a themed hero illustration for a challenge (Испытания/Достижения cards) by its CHALLENGE_POOL id — the real medal photo `medalFilename` (resolved by the caller via getMedalForChallenge()) when given one, otherwise the drawn climber scene, falling back to the climb-a-third scene for any future/unmapped id. */
@@ -841,5 +845,5 @@ export function challengeHeroForId(id, medalFilename) {
 /** Real flame photo for the "Испытай себя!" header, in the same 72×72 slot medalIllustration()'s SVG used to fill — falls back to medalIllustration() on load failure via wirePhotoFallback(). Not part of MEDAL_FILES/getMedalForChallenge() in logic/challenges.js — this header icon is fixed, not one of the per-card rotating medals. */
 export function medalHeaderPhoto() {
   const filename = "flame_icon.png";
-  return `<img class="illustration-photo illustration-photo--flame" src="./assets/habits/${filename}" alt="Пламя" loading="lazy" data-fallback-header="medal" />`;
+  return `<img class="illustration-photo illustration-photo--flame" src="./assets/habits/${runtimePhoto(filename)}" alt="Пламя" loading="lazy" data-fallback-header="medal" />`;
 }
