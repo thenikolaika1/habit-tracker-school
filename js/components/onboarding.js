@@ -1,349 +1,87 @@
-// First-run tour: a fullscreen welcome screen, then a spotlight on the tab
-// bar inviting a tap on ANY tab (no forced order), then a short popup the
-// first time each tab is visited, until all 5 have been seen. See
-// PROGRESS.md for the full design writeup; the two constraints carried
-// over from the previous step-sequence tour still apply:
-//
-// 1. js/app.js's render() rebuilds #tabbar-container and the current
-//    view's whole DOM subtree from scratch on every state change AND every
-//    hashchange — so this module never holds a DOM reference across ticks,
-//    always re-queries the current target fresh, and hooks a single
-//    onOnboardingTick() call at the very end of render() (app.js) instead
-//    of an independent subscribe()/hashchange listener of its own — that
-//    ordering guarantees this module only ever sees the DOM/route *after*
-//    render() has already finished rebuilding it for this pass.
-// 2. The spotlight is 4 independent position:fixed rectangles (top/
-//    bottom/left/right) around the target's own getBoundingClientRect(),
-//    not a clip-path cutout — the cutout region simply has no element
-//    over it, so a real click reaches the real target natively, no
-//    pointer-events trickery needed.
-import { loadState, saveState } from "../state/storage.js";
-import { iconProgress, iconAchievements } from "../illustrations.js";
-import { openModal } from "./modal.js";
-
-const SPOTLIGHT_PADDING = 8;
-const TARGET_RETRY_LIMIT = 15; // ~1.5s of retrying (100ms apart) before giving up on finding the tab bar
-
-// One entry per tab-bar tab (js/components/tabBar.js's own TABS list) — a
-// small parallel copy rather than importing that list, since this only
-// needs the route + label + explainer text, not tabBar.js's icon
-// renderers. `hash` doubles as the match key: a route "starts with" it the
-// same way tabBar.js's own isActive() treats "#/habits/hb_123" as the
-// "Привычки" tab, not a different one.
-const TAB_INTROS = [
-  {
-    hash: "#/challenges",
-    label: "Испытания",
-    text: "Здесь — короткие цели на месяц. Выполни условие испытания (например, стрик по привычке) — и получишь медаль. Нажми на карточку испытания, чтобы посмотреть подробности.",
-  },
-  {
-    hash: "#/habits",
-    label: "Привычки",
-    text: "Здесь живут твои привычки. Нажми «+», чтобы добавить новую, а на самой привычке — чтобы отметить её выполненной или открыть календарь.",
-  },
-  {
-    hash: "#/progress",
-    label: "Прогресс",
-    text: "Это твоя гора — она растёт по мере того, как ты стабильно выполняешь привычки. Ниже — календарь месяца и список привычек на сегодня.",
-  },
-  {
-    hash: "#/achievements",
-    label: "Достижения",
-    text: "Здесь хранятся твои награды: пройденные испытания и особые достижения за стабильность. Нажми на карточку, чтобы увидеть подробности.",
-  },
-  {
-    hash: "#/settings",
-    label: "Настройки",
-    text: "Здесь можно настроить тему оформления, единицу измерения по умолчанию, уведомления и другие параметры приложения.",
-  },
+// An isolated, interactive seven-step demonstration. Nothing enters the
+// real store until a user explicitly chooses "create" on the final step.
+// Replayed tours never offer to write habits, marks or points.
+import { loadState,saveState } from "../state/storage.js";
+import { addHabit } from "../state/habits.js";
+import { buildMountainSvg,setMountainProgress } from "../mountainSvg.js";
+import { uiIcon } from "../uiIcons.js";
+import { summitMedal } from "./summitCard.js";
+import { todayKey,isGlobalPauseDay } from "../logic/dateUtils.js";
+const steps=[
+ ["Твоя живая гора","Каждый день — новый шаг. Пейзаж меняется со временем суток, а лес и свет оживают по мере восхождения."],
+ ["Маленькие шаги, большая цель","Отмечай привычки каждый день. Когда выполнено больше половины плана, ты продвигаешься по маршруту. Каждый месяц — новое восхождение."],
+ ["Создай первую привычку","Придумай простое действие, которое хочешь повторять каждый день. Пока это черновик обучения."],
+ ["Попробуй первую отметку","Нажми на отметку в учебной карточке. Это демонстрация, реальные данные не изменятся."],
+ ["Начало восхождения","Вот так движение маркера и изменение пейзажа отражают прогресс. В реальном приложении результат зависит от твоих отметок."],
+ ["Собирай вершины","Выполняй испытания, открывай достижения и добавляй сезонные медали за подтверждённое завершение горы."],
+ ["Твой путь начинается","Теперь ты знаешь, как работает Habit Mountain. Продолжай в своём темпе."]
 ];
-
-// Cached refs to the spotlight overlay's own DOM, valid only while the
-// "spotlight" phase is on screen (rebuilt fresh by mountSpotlight() every
-// time that phase starts) — unlike #view-container, this module fully owns
-// #onboarding-root's lifecycle itself, so holding refs across ticks here is
-// safe.
-const dom = { bands: null, ring: null, tooltip: null };
-
-// The single run currently in progress, or null when no tour is active.
-// `phase` is one of "welcome" | "spotlight" | "roam" | "completion".
-let active = null;
-
-export function startOnboarding({ force = false } = {}) {
-  if (active) return; // already running
-  if (!force && loadState().meta.onboardingCompleted) return;
-
-  active = { phase: "welcome", visitedTabs: new Set(), retryCount: 0 };
-  mountWelcome();
+let active=null, previousFocus=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export function startOnboarding({force=false}={}){
+ const state=loadState();if(active||(!force&&state.meta.onboardingCompleted))return;
+ active={step:0,name:"",done:false,replay:force||state.habits.length>0};
+ previousFocus=document.activeElement;document.getElementById("app").inert=true;mount();
+ document.addEventListener("keydown",keyHandler);
 }
-
-export function skipOnboarding() {
-  markCompleted();
-  teardown();
+export function onOnboardingTick(){} // App render hook retained for compatibility.
+export function skipOnboarding(){finish(false);}
+function keyHandler(e){
+ if(e.key==="Escape"){e.preventDefault();finish(false);return;}
+ if(e.key!=="Tab")return;
+ const controls=[...document.querySelectorAll("#onboarding-root button:not(:disabled),#onboarding-root input:not(:disabled)")];
+ if(controls.length&&((e.shiftKey&&document.activeElement===controls[0])||(!e.shiftKey&&document.activeElement===controls.at(-1)))){
+  e.preventDefault();(e.shiftKey?controls.at(-1):controls[0]).focus();
+ }
 }
-
-/**
- * Called unconditionally at the very end of app.js's render() — after both
- * the tab bar and the current view have already been fully rebuilt for
- * this pass, so everything this function looks at (DOM, location.hash,
- * loadState()) is guaranteed current. A cheap no-op whenever no tour is
- * running or the current phase doesn't need a tick (welcome/completion are
- * fully driven by their own button clicks, not renders).
- */
-export function onOnboardingTick() {
-  if (!active) return;
-  if (active.phase === "spotlight") positionSpotlight();
-  else if (active.phase === "roam") checkRoamArrival();
+function finish(create,mark=false){
+ if(!active)return;
+ const state=loadState();
+ if(create&&!active.replay&&!state.habits.length&&active.name.trim()){
+  const habit=addHabit({name:active.name.trim(),type:"boolean"},{requirePersistence:true,markToday:mark,finishOnboarding:true});
+  if(!habit){document.querySelector("#tour-status").textContent="Не удалось сохранить привычку. Проверь свободное место и попробуй снова.";return;}
+ }else if(!state.meta.onboardingCompleted&&!saveState({...state,meta:{...state.meta,onboardingCompleted:true}},{requirePersistence:true})){
+  document.querySelector("#tour-status").textContent="Не удалось сохранить завершение обучения. Попробуй ещё раз.";return;
+ }
+ active=null;document.removeEventListener("keydown",keyHandler);
+ document.getElementById("onboarding-root").innerHTML="";document.getElementById("app").inert=false;
+ if(create)location.hash="#/progress";else previousFocus?.isConnected&&previousFocus.focus();
 }
-
-function markCompleted() {
-  const state = loadState();
-  if (!state.meta.onboardingCompleted) {
-    state.meta.onboardingCompleted = true;
-    saveState(state);
-  }
+function mountain(progress) {
+ return buildMountainSvg(progress).replace(/(id="|href="#|url\(#)([\w-]+)/g,"$1tour-scene-$2");
 }
-
-function currentTabIntro() {
-  const hash = location.hash || "#/progress";
-  return TAB_INTROS.find((t) => hash === t.hash || hash.startsWith(`${t.hash}/`)) || TAB_INTROS.find((t) => t.hash === "#/progress");
+function mount(){
+ const root=document.getElementById("onboarding-root"),step=active.step;
+ const [title,description]=steps[step];
+ const demo=step===0||step===1||step===4? `<div class="tour-landscape">${mountain(step===4?0:step===1?.25:0)}<small>Демонстрационный пейзаж</small></div>`
+  :step===2?`<div class="tour-demo"><label for="tour-name">Название привычки</label><input id="tour-name" type="text" maxlength="60" autocomplete="off" placeholder="Например, читать 10 минут" value="${esc(active.name)}"><div class="tour-suggestions">${["Читать 10 минут","Пить воду","Прогулка"].map(n=>`<button type="button" class="btn tour-suggestion">${n}</button>`).join("")}</div></div>`
+  :step===3?`<div class="tour-demo tour-habit"><div><small>Учебная привычка</small><b>${esc(active.name)}</b></div><button id="tour-mark" type="button" class="today-check ${active.done?"is-done":""}" aria-pressed="${active.done}" aria-label="Отметить в обучении">${uiIcon(active.done?"check":"plus")}</button></div>`
+  :step===5?`<div class="tour-medals">${["01","06","10"].map(m=>summitMedal("2026-"+m,"tour")).join("")}</div>`
+  :`<div class="tour-done">${uiIcon("check")}</div>`;
+ const allowSave=step===6&&!active.replay&&!loadState().habits.length;
+ const paused=isGlobalPauseDay(loadState().meta.globalPauses,todayKey());
+ root.innerHTML=`<div class="living-tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+ <div class="tour-card"><header class="tour-top"><span>HABIT MOUNTAIN <b>3.0</b></span><span>${step+1} / 7</span></header>
+ <div class="tour-steps" aria-label="Шаг ${step+1} из 7">${steps.map((_,i)=>`<i class="${i<=step?"filled":""}"></i>`).join("")}</div>
+ <div class="tour-body">${demo}<h1 id="tour-title">${title}</h1><p>${description}</p>
+ ${allowSave?`<label class="tour-consent"><input id="tour-real-mark" type="checkbox" ${paused?"disabled":""}> <span>${paused?"Сегодня пауза — отметку сделать нельзя.":"Я действительно выполнил эту привычку сегодня. Сохранить отметку."}</span></label>`:""}
+ <p id="tour-status" role="status"></p></div>
+ <div class="tour-actions">${step===6?`${allowSave?'<button id="tour-create" class="btn btn-primary btn-block">Создать привычку</button>':""}<button id="tour-finish" class="btn ${allowSave?"":"btn-primary"} btn-block">${allowSave?"Завершить без создания":"Готово"}</button>`:`<button id="${step===0?"onboarding-start-btn":"tour-next"}" class="btn btn-primary btn-block" ${step===2&&!active.name.trim()||step===3&&!active.done?"disabled":""}>${step===0?"Начать восхождение":"Далее"}</button>`}
+ <div class="tour-footer">${step>0?'<button id="tour-back" class="btn">Назад</button>':"<span></span>"}<button id="onboarding-welcome-skip-btn" class="btn">Пропустить</button></div></div>
+ </div></div>`;
+ const q=id=>root.querySelector(id);
+ const next=q("#tour-next")||q("#onboarding-start-btn");
+ if(next)next.onclick=()=>{active.step++;mount();};
+ q("#onboarding-welcome-skip-btn").onclick=skipOnboarding;
+ if(q("#tour-back"))q("#tour-back").onclick=()=>{active.step--;mount();};
+ if(q("#tour-finish"))q("#tour-finish").onclick=()=>finish(false);
+ if(q("#tour-create"))q("#tour-create").onclick=()=>finish(true,Boolean(q("#tour-real-mark")?.checked));
+ if(step===2){
+  const input=q("#tour-name");const update=()=>{active.name=input.value;next.disabled=!active.name.trim();};
+  input.oninput=update;root.querySelectorAll(".tour-suggestion").forEach(btn=>btn.onclick=()=>{input.value=btn.textContent;update();});
+ }
+ if(step===3)q("#tour-mark").onclick=()=>{active.done=!active.done;mount();q("#tour-mark").focus();};
+ const svg=q(".tour-landscape svg");if(svg){setMountainProgress(svg,step===1?.25:0);if(!document.hidden)svg.classList.add("world-moving");if(step===4)requestAnimationFrame(()=>{if(svg.isConnected)setMountainProgress(svg,.25);});}
+ if(step!==2)q("#tour-title").setAttribute("tabindex","-1"),q("#tour-title").focus({preventScroll:true});
 }
-
-// ---------- Phase 1: fullscreen welcome ----------
-
-function mountWelcome() {
-  const root = document.getElementById("onboarding-root");
-  if (!root) return;
-  root.innerHTML = `
-    <div class="onboarding-welcome">
-      <span class="onboarding-emblem" aria-hidden="true">${iconProgress()}</span>
-      <h1 class="onboarding-welcome-title">Готов покорить вершину?</h1>
-      <p class="onboarding-welcome-subtitle">Habit Mountain превращает привычки в настоящее восхождение: выполняй испытания, собирай награды и наблюдай, как растёт твоя гора.</p>
-      <button type="button" class="onboarding-welcome-cta" id="onboarding-start-btn">Начать восхождение</button>
-      <button type="button" class="onboarding-welcome-skip" id="onboarding-welcome-skip-btn">Пропустить обучение</button>
-    </div>
-  `;
-  root.querySelector("#onboarding-start-btn").addEventListener("click", () => {
-    if (!active) return;
-    active.phase = "spotlight";
-    mountSpotlight();
-  });
-  root.querySelector("#onboarding-welcome-skip-btn").addEventListener("click", skipOnboarding);
-}
-
-// ---------- Phase 2: spotlight the tab bar, wait for any tap ----------
-
-function mountSpotlight() {
-  const root = document.getElementById("onboarding-root");
-  if (!root) return;
-  root.innerHTML = `
-    <div class="onboarding-scrim-band" data-band="top"></div>
-    <div class="onboarding-scrim-band" data-band="bottom"></div>
-    <div class="onboarding-scrim-band" data-band="left"></div>
-    <div class="onboarding-scrim-band" data-band="right"></div>
-    <div class="onboarding-spotlight-ring"></div>
-    <div class="onboarding-tooltip">
-      <p class="onboarding-tooltip-text">Нажми на любую вкладку внизу — необязательно по порядку, выбирай сам.</p>
-    </div>
-    <button type="button" class="onboarding-skip-btn">Пропустить</button>
-  `;
-  dom.bands = {
-    top: root.querySelector('[data-band="top"]'),
-    bottom: root.querySelector('[data-band="bottom"]'),
-    left: root.querySelector('[data-band="left"]'),
-    right: root.querySelector('[data-band="right"]'),
-  };
-  dom.ring = root.querySelector(".onboarding-spotlight-ring");
-  dom.tooltip = root.querySelector(".onboarding-tooltip");
-  root.querySelector(".onboarding-skip-btn").addEventListener("click", skipOnboarding);
-  active.retryCount = 0;
-  positionSpotlight();
-}
-
-function positionSpotlight() {
-  if (!active || active.phase !== "spotlight") return;
-  const target = document.querySelector(".tabbar-inner");
-
-  if (!target) {
-    active.retryCount += 1;
-    if (active.retryCount > TARGET_RETRY_LIMIT) {
-      // Genuinely can't find the tab bar -- don't leave the tour stuck
-      // dimming the whole screen forever.
-      skipOnboarding();
-    } else {
-      setTimeout(positionSpotlight, 100);
-    }
-    return;
-  }
-  active.retryCount = 0;
-
-  // Wired once (not re-wired every tick) -- a click here is a real user
-  // action, not something a state/route change re-triggers on its own, so
-  // it needs its own listener rather than relying on onOnboardingTick()'s
-  // diffing. That diffing alone wouldn't catch a tap on the tab that's
-  // already active (no hashchange fires when the hash doesn't change),
-  // e.g. the tour starting on "Прогресс" and the user tapping "Прогресс"
-  // itself as their first pick.
-  if (target.dataset.onboardingTapWired !== "1") {
-    target.querySelectorAll(".tab-item").forEach((tabEl) => {
-      tabEl.addEventListener(
-        "click",
-        () => {
-          if (!active || active.phase !== "spotlight") return;
-          active.phase = "roam";
-          teardownSpotlightDom();
-          visitTab(currentTabFromHash(tabEl.getAttribute("href")));
-        },
-        { once: true }
-      );
-    });
-    target.dataset.onboardingTapWired = "1";
-  }
-
-  const rect = target.getBoundingClientRect();
-  applyBands(rect);
-  applyRing(rect, "var(--radius-lg)");
-  applyTooltip(rect);
-}
-
-function currentTabFromHash(hash) {
-  return TAB_INTROS.find((t) => hash === t.hash) || TAB_INTROS.find((t) => t.hash === "#/progress");
-}
-
-// ---------- Phase 3: free roam -- pop up each tab's intro once ----------
-
-function checkRoamArrival() {
-  if (!active || active.phase !== "roam") return;
-  const tab = currentTabIntro();
-  if (active.visitedTabs.has(tab.hash)) return;
-  visitTab(tab);
-}
-
-function visitTab(tab) {
-  if (!active) return;
-  active.visitedTabs.add(tab.hash);
-  showTabIntro(tab);
-}
-
-function showTabIntro(tab) {
-  const isLast = active && active.visitedTabs.size >= TAB_INTROS.length;
-  openModal({
-    title: tab.label,
-    bodyHtml: `
-      <p class="modal-message">${tab.text}</p>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="onboarding-tab-skip">Пропустить обучение</button>
-        <button type="button" class="btn btn-primary" id="onboarding-tab-ok">Понятно</button>
-      </div>
-    `,
-    onMount: (sheet, close) => {
-      sheet.querySelector("#onboarding-tab-skip").addEventListener("click", () => {
-        close();
-        skipOnboarding();
-      });
-      sheet.querySelector("#onboarding-tab-ok").addEventListener("click", () => {
-        close();
-        if (!active) return;
-        if (isLast) showCompletion();
-      });
-    },
-  });
-}
-
-// ---------- Phase 4: completion ----------
-
-function showCompletion() {
-  if (!active) return;
-  active.phase = "completion";
-  const root = document.getElementById("onboarding-root");
-  if (!root) return;
-  root.innerHTML = `
-    <div class="onboarding-completion-backdrop"></div>
-    <div class="onboarding-completion">
-      <span class="onboarding-emblem" aria-hidden="true">${iconAchievements()}</span>
-      <h2 class="onboarding-completion-title">Готово!</h2>
-      <p class="onboarding-completion-text">Теперь ты знаешь, где что искать — все разделы открыты. Гора уже ждёт восхождения.</p>
-      <p class="onboarding-completion-hint">Если захочешь пройти тур ещё раз — Настройки → «Показать обучение заново».</p>
-      <button type="button" class="btn btn-primary btn-block" id="onboarding-finish-btn">Отлично!</button>
-    </div>
-  `;
-  root.querySelector("#onboarding-finish-btn").addEventListener("click", () => {
-    markCompleted();
-    teardown();
-  });
-}
-
-// ---------- Shared spotlight geometry (welcome/completion don't need it) ----------
-
-function applyBands(rect) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const top = Math.max(0, rect.top - SPOTLIGHT_PADDING);
-  const bottom = Math.min(vh, rect.bottom + SPOTLIGHT_PADDING);
-  const left = Math.max(0, rect.left - SPOTLIGHT_PADDING);
-  const right = Math.min(vw, rect.right + SPOTLIGHT_PADDING);
-
-  setBand(dom.bands.top, 0, 0, vw, top);
-  setBand(dom.bands.bottom, bottom, 0, vw, Math.max(0, vh - bottom));
-  setBand(dom.bands.left, top, 0, left, Math.max(0, bottom - top));
-  setBand(dom.bands.right, top, right, Math.max(0, vw - right), Math.max(0, bottom - top));
-}
-
-function setBand(el, top, left, width, height) {
-  el.style.top = `${top}px`;
-  el.style.left = `${left}px`;
-  el.style.width = `${width}px`;
-  el.style.height = `${height}px`;
-}
-
-function applyRing(rect, radius) {
-  dom.ring.style.top = `${rect.top - SPOTLIGHT_PADDING}px`;
-  dom.ring.style.left = `${rect.left - SPOTLIGHT_PADDING}px`;
-  dom.ring.style.width = `${rect.width + SPOTLIGHT_PADDING * 2}px`;
-  dom.ring.style.height = `${rect.height + SPOTLIGHT_PADDING * 2}px`;
-  dom.ring.style.borderRadius = radius;
-}
-
-function applyTooltip(rect) {
-  const vh = window.innerHeight;
-  const vw = window.innerWidth;
-  const tw = dom.tooltip.offsetWidth;
-  const th = dom.tooltip.offsetHeight;
-  const spaceAbove = rect.top;
-
-  // The tab bar sits at the very bottom of the screen -- there's rarely
-  // room below it, so the tooltip always goes above it (unlike the old
-  // per-step tour, which could point at a target anywhere on screen).
-  let top = rect.top - SPOTLIGHT_PADDING - 12 - th;
-  top = Math.max(12, Math.min(top, spaceAbove - 12));
-
-  let left = rect.left + rect.width / 2 - tw / 2;
-  left = Math.max(12, Math.min(left, vw - tw - 12));
-
-  dom.tooltip.style.top = `${top}px`;
-  dom.tooltip.style.left = `${left}px`;
-}
-
-function teardownSpotlightDom() {
-  const root = document.getElementById("onboarding-root");
-  if (root) root.innerHTML = "";
-  dom.bands = null;
-  dom.ring = null;
-  dom.tooltip = null;
-}
-
-function teardown() {
-  if (!active) return;
-  const root = document.getElementById("onboarding-root");
-  if (root) root.innerHTML = "";
-  dom.bands = null;
-  dom.ring = null;
-  dom.tooltip = null;
-  active = null;
-}
-
-// Registered once at module load, not per-run -- harmless/no-op via the
-// `active` guard whenever the spotlight phase isn't showing.
-window.addEventListener("resize", () => {
-  if (active && active.phase === "spotlight") positionSpotlight();
-});
+document.addEventListener("visibilitychange",()=>{document.querySelector("#onboarding-root .living-world")?.classList.toggle("world-moving",!document.hidden);});

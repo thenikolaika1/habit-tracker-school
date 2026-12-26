@@ -1,6 +1,6 @@
 import { loadState, saveState, generateId } from "./storage.js";
 
-import { completedOn, completionBreaks, dateKeyFromDate, todayKey } from "../logic/dateUtils.js";
+import { completedOn, completionBreaks, dateKeyFromDate, todayKey, isGlobalPauseDay } from "../logic/dateUtils.js";
 
 export function getHabits({ includeArchived = false, includeDeleted = false, includeCompleted = false } = {}) {
   const state = loadState();
@@ -24,8 +24,9 @@ export function getHabit(id) {
 // progulka.png/meditaciya.png regardless of what the habit is actually about.
 const DEFAULT_ICONS = ["⭐", "🌱", "🎯", "☀️", "🔥", "🎨", "🌍", "🧠"];
 
-export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "" }) {
-  const state = loadState();
+export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "" }, { requirePersistence = false, markToday = false, finishOnboarding = false } = {}) {
+  const original = loadState();
+  const state = requirePersistence ? {...original,meta:{...original.meta},habits:[...original.habits],entries:{...original.entries}} : original;
   const habit = {
     id: generateId("hb"),
     name: name.trim(),
@@ -53,7 +54,9 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     state.meta.firstAscentStart = dateKeyFromDate(new Date(habit.createdAt));
   }
   state.habits.push(habit);
-  saveState(state);
+  if(markToday && !isGlobalPauseDay(state.meta.globalPauses,todayKey())) state.entries[habit.id]={[todayKey()]:true};
+  if(finishOnboarding)state.meta.onboardingCompleted=true;
+  if(!saveState(state,{requirePersistence}) && requirePersistence)return null;
   return habit;
 }
 
