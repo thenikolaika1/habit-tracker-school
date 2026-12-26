@@ -420,9 +420,9 @@
 .immersive-hero .immersive-stat-icon{display:block;width:clamp(19px,calc(var(--hero-unit)*4.9),26px);height:clamp(19px,calc(var(--hero-unit)*4.9),26px);color:var(--im-stat-icon);stroke-width:2}
 .progress-view .immersive-hero .stat-value {font:700 clamp(23px,calc(var(--hero-unit)*5.8),32px)/1 var(--font-display);letter-spacing:-.04em;color:inherit}
 .progress-view .immersive-hero .stat-label {margin-top:0;font:600 clamp(11px,calc(var(--hero-unit)*2.8),14px)/1.10 var(--font-display);color:inherit;text-wrap:balance}
-.progress-view .progress-today>.section-line {padding-top:2px}
-.progress-view .progress-today>.section-line .section-heading {font:700 clamp(25px,6.7vw,33px)/1.16 var(--font-display)}
-.progress-view .progress-today>.section-line #today-count {color:var(--color-text);font-size:15px}
+.progress-view .immersive-hero+.section-line {padding-top:2px}
+.progress-view .immersive-hero+.section-line .section-heading {font:700 clamp(25px,6.7vw,33px)/1.16 var(--font-display)}
+.progress-view .immersive-hero+.section-line #today-count {color:var(--color-text);font-size:15px}
 .progress-view #today-section .today-item {border-radius:17px;padding:11px 12px;min-height:62px}
 .progress-view #today-section .today-item-name {font-family:var(--font-display);font-size:18px}
 .progress-view #today-section .today-check {border-radius:50%}

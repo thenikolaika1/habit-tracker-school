@@ -135,7 +135,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
   container.innerHTML = `
     <section class="view progress-view">
-      <div class="progress-desktop-top"><div class="progress-hero-slot"><div class="mountain-wrap immersive-hero">
+      <div class="mountain-wrap immersive-hero">
         ${buildImmersiveMountainSvg(viewedData.overallProgress)}
         <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 16Q9 12 15 5Q18 2 21 6L26 11 29 9 36 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Habit Mountain</b>${pickerButton("progress-month-picker","Выбрать месяц","month-select")}</header>
         <div class="immersive-copy">
@@ -144,13 +144,12 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           <div class="immersive-status"><span class="world-caption"></span><span aria-hidden="true" class="immersive-separator">•</span><span id="immersive-days">${remainingMonthLabel(vm)}</span></div>
         </div>
         <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points","laurel"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak","star"],[viewedData.series,"Дней подряд","stat-series","flame"]].map(([n,label,id,kind])=>`<div class="stat-pill">${ascentStatIcon(kind)}<div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
-      </div></div>
-      <div class="progress-today"><div class="section-line"><h2 class="section-heading">Сегодня</h2><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
+      </div>
+      <div class="section-line"><h2 class="section-heading">Сегодня</h2><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
-      </div></div>
       <div id="smart-flex-section"></div>
-      <div class="progress-desktop-bottom"><div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
-      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div></div>
+      <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
+      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div>
     </section>
   `;
 

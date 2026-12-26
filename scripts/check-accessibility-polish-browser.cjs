@@ -86,15 +86,18 @@ async function detector(url,screen,theme){
     assert.ok(m.nav.every(n=>n.fits&&n.font>=10&&n.w>=44&&n.h>=44),JSON.stringify(m.nav));
     assert.deepEqual(m.overflow,[],theme+" "+width+" "+screen+" internal text");
     if(screen==="settings"){assert.ok(m.toggle>=44);assert.ok(await p.locator(".settings-group").count()>=6,"grouped settings");}
-    if(width>=1024&&height>=720&&screen==="habits"){
-      const pos=await p.locator(".habits-suggestions").evaluate(e=>getComputedStyle(e).position);assert.equal(pos,"sticky");
-      await p.locator("#view-container").evaluate(e=>e.scrollTop=300);
-      const stickyTop=await p.locator(".habits-suggestions").evaluate(e=>e.getBoundingClientRect().top);
-      assert.ok(stickyTop>=23&&stickyTop<=25,"preset sidebar stays in view "+stickyTop);
-      await p.locator("#view-container").evaluate(e=>e.scrollTop=0);
-    }
-    if(width>=1024){const d=await p.evaluate(()=>{const n=document.querySelector(".tabbar"),v=document.querySelector("#view-container"),first=n.querySelector(".tab-item"),last=n.querySelector(".tab-item:last-child");return {rail:n.getBoundingClientRect().width,main:v.clientWidth,first:first.getBoundingClientRect().y,last:last.getBoundingClientRect().y}});assert.ok(d.rail>=170&&d.main>=780&&d.last>d.first+150,JSON.stringify(d));}
-    if(width>=768){const group={progress:".progress-desktop-top",habits:".habits-layout",challenges:".challenge-list",achievements:".achievements-layout",settings:".settings-layout"}[screen];assert.ok(await p.locator(group).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===2),"two responsive columns "+screen);}
+    const shell=await p.evaluate(()=>{
+      const app=document.querySelector(".app-shell"),nav=document.querySelector(".tabbar"),tabs=[...nav.querySelectorAll(".tab-item")],view=document.querySelector("#view-container");
+      const box=app.getBoundingClientRect(),n=nav.getBoundingClientRect(),v=view.getBoundingClientRect();
+      return {width:box.width,left:box.left,right:box.right,navWidth:n.width,navBottom:n.bottom,viewBottom:v.bottom,navTop:n.top,tabY:tabs.map(e=>e.getBoundingClientRect().top),floating:document.querySelector("#add-habit-fab")?getComputedStyle(document.querySelector("#add-habit-fab")).position:null,desktopNodes:document.querySelectorAll(".desktop-nav-brand,.desktop-add-label,.progress-desktop-top,.progress-desktop-bottom,.habits-layout,.achievements-layout,.settings-layout").length};
+    });
+    assert.ok(Math.abs(shell.width-Math.min(width,480))<=1,JSON.stringify(shell));
+    assert.ok(Math.abs(shell.left-(width-shell.width)/2)<=1&&Math.abs(shell.right-(width+shell.width)/2)<=1,JSON.stringify(shell));
+    assert.ok(Math.abs(shell.navWidth-shell.width)<=1&&Math.abs(shell.navBottom-height)<=2&&Math.abs(shell.viewBottom-shell.navTop)<=2,JSON.stringify(shell));
+    assert.ok(shell.tabY.every(y=>Math.abs(y-shell.tabY[0])<=1)&&shell.desktopNodes===0,JSON.stringify(shell));
+    if(screen==="habits")assert.equal(shell.floating,"fixed");
+    if(screen==="progress")assert.equal(await p.locator(".ascent-flame").count(),1,"v69 flame preserved");
+    if(screen==="challenges")assert.equal(await p.locator(".challenge-list").evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").filter(v=>v!=="none").length<=1),true,"one expedition column");
     if(screen==="challenges"){const cards=p.locator(".challenge-card");assert.equal(await cards.count(),5);assert.ok(await cards.evaluateAll(es=>es.every(e=>{const art=e.querySelector(".challenge-card-art").getBoundingClientRect();return e.getAttribute("role")==="button"&&e.querySelector(".challenge-more")&&e.querySelector('[role="progressbar"]')&&Math.abs(art.width-art.height)<=2;})),"artwork ratio and card semantics");}
 
     if(screen==="progress")assert.ok(Math.min(...m.cells)>=36,JSON.stringify(m.cells));
