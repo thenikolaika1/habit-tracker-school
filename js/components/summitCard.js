@@ -19,17 +19,54 @@ const SEASON_ART=[
  ["#708482","#394b4b","#bcc6ba","#e6d9b4","<path d='M90 75h27m-22 5h24m-29 5h24' stroke='#dfe4d8' stroke-width='2' stroke-linecap='round'/>"],
  ["#486b75","#263c4b","#c8dad9","#f6e8b1","<path d='M104 66l3 9 10 1-8 6 3 10-8-6-8 6 3-10-8-6 10-1Z' fill='#f9e6a8'/>"]
 ];
+// A unified struck-metal medallion, with a different seasonal landscape
+// and metal hue for each month. Same offline SVG goes into PNG export.
+const METALS=[
+ ["#f7fbfd","#b9ccd2","#697f89"],["#fff1ca","#d9b66e","#8e6e36"],
+ ["#edf4e5","#a8b7a0","#60786a"],["#fff0c2","#d3af65","#8a6632"],
+ ["#f9e3c9","#cfaa8b","#946e55"],["#fff7d1","#e0b96c","#99763d"],
+ ["#f7ead0","#c5aa75","#80663c"],["#e9f5f1","#9fbbc0","#526b75"],
+ ["#fff0bc","#d6ad5f","#8b642d"],["#f5e0c7","#c3926f","#81543f"],
+ ["#edf0e9","#b9c2c0","#6e8781"],["#fff3be","#d8ae64","#8d6b39"]
+];
 export function summitMedal(month,scope="detail") {
   const id="summit-"+month.replace("-","")+"-"+scope;
-  const [sky,base,peak,sun,detail]=SEASON_ART[Number(month.slice(5))-1]??SEASON_ART[0];
+  const i=Math.max(0,Math.min(11,(Number(month.slice(5))||1)-1));
+  const [sky,base,peak,sun,detail]=SEASON_ART[i];
+  const [shine,metal,shade]=METALS[i];
+  const ridge=[73,81,67,78,72,84,65,79,70,82,75,69][i],height=[69,73,66,70,76,64,72,68,74,67,71,65][i];
+  const tick=Array.from({length:36},(_,n)=>`<path d="M80 34v${n%3===0?5:2.8}" transform="rotate(${n*10} 80 100)"/>`).join("");
   return `<svg class="summit-medal" viewBox="0 0 160 172" role="img" aria-label="Медаль восхождения" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="${id}-gold" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset=".4" stop-color="#d6ad62"/><stop offset="1" stop-color="#98753d"/></linearGradient><linearGradient id="${id}-green" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${base}"/></linearGradient></defs>
-    <path d="M46 2h68L99 56H61Z" fill="${sky}"/><path d="M63 2h34L90 55H70Z" fill="#ece0b0"/>
-    <path d="M80 34 143 70 143 135 80 170 17 135 17 70Z" fill="url(#${id}-gold)" stroke="#f9d88e" stroke-width="2"/>
-    <path d="M80 43 134 74 134 130 80 160 26 130 26 74Z" fill="url(#${id}-green)" stroke="#806a42" stroke-width="1.5"/>
-    <circle cx="104" cy="81" r="12" fill="${sun}" opacity=".8"/>${detail}<path d="M35 123 73 73 95 98 108 87 126 123Z" fill="${peak}"/><path d="M59 91 73 73 89 92 74 87Z" fill="#f4edca"/>
-    <path d="M35 125 59 103 78 124 102 111 126 125 80 151Z" fill="${base}"/>
-    <text x="80" y="143" fill="#f4e4ae" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold">${month.slice(5)}</text>
+  <defs>
+   <linearGradient id="${id}-metal" x1=".12" y1="0" x2=".85" y2="1"><stop stop-color="${shine}"/><stop offset=".22" stop-color="${metal}"/><stop offset=".47" stop-color="${shade}"/><stop offset=".65" stop-color="${shine}"/><stop offset="1" stop-color="${shade}"/></linearGradient>
+   <linearGradient id="${id}-bevel" x2=".85" y2="1"><stop stop-color="${shade}"/><stop offset=".43" stop-color="${metal}"/><stop offset="1" stop-color="${shine}"/></linearGradient>
+   <linearGradient id="${id}-sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".65" stop-color="${peak}"/><stop offset="1" stop-color="${base}"/></linearGradient>
+   <linearGradient id="${id}-mountain" x2=".8" y2="1"><stop stop-color="${peak}"/><stop offset="1" stop-color="${base}"/></linearGradient>
+   <clipPath id="${id}-cut"><circle cx="80" cy="100" r="49"/></clipPath>
+  </defs>
+  <path d="M57 1h46l-7 35-16 15-16-15Z" fill="${base}" stroke="${shade}" stroke-width="1"/>
+  <path d="M64 2h32l-6 33-10 10-10-10Z" fill="${sky}"/><path d="M72 2h4l-3 32-3-3M84 2h4l2 29-3 3" fill="${shine}" opacity=".72"/>
+  <rect x="70" y="32" width="20" height="16" rx="4" fill="url(#${id}-metal)" stroke="${shade}"/>
+  <circle cx="80" cy="100" r="69" fill="url(#${id}-metal)" stroke="${shade}" stroke-width="1.4"/>
+  <circle cx="80" cy="100" r="65.5" fill="none" stroke="${shine}" stroke-opacity=".8" stroke-width="1.2"/>
+  <circle cx="80" cy="100" r="60.5" fill="url(#${id}-bevel)" stroke="${shade}" stroke-width="1"/>
+  <g stroke="${shade}" opacity=".65" stroke-width=".65">${tick}</g>
+  <circle cx="80" cy="100" r="52" fill="${shade}" stroke="${shine}" stroke-width="1.4"/>
+  <g clip-path="url(#${id}-cut)">
+    <circle cx="80" cy="100" r="49" fill="url(#${id}-sky)"/>
+    <circle cx="105" cy="79" r="10.5" fill="${sun}" opacity=".92"/>${detail}
+    <path d="M26 119 47 92 57 104 76 87 94 106 113 91 137 117V155H26Z" fill="${sky}" opacity=".85"/>
+    <path d="M28 129 ${ridge} ${height} 98 99 112 86 135 130V151H28Z" fill="url(#${id}-mountain)"/>
+    <path d="M${ridge} ${height} 98 99 88 99 79 91 75 109 63 101Z" fill="${shine}" opacity=".75"/>
+    <path d="M${ridge} ${height} 98 99 112 86 135 130 102 120 91 105Z" fill="${base}" opacity=".62"/>
+    <path d="M27 126Q48 109 68 126T104 124Q117 117 135 121V155H27Z" fill="${base}"/>
+    <path d="M29 137Q58 125 78 137T131 132" fill="none" stroke="${peak}" stroke-opacity=".7" stroke-width="2"/>
+    <g fill="${base}">${[42,51,116,124].map((x,j)=>`<path d="M${x} ${102+j%2*7}l-6 12h3l-5 8h16l-5-8h3Z"/>`).join("")}</g>
+  </g>
+  <path d="M55 147Q80 160 105 147" stroke="${shine}" stroke-width="1.2" fill="none"/>
+  <path d="M50 140q-9-2-13-10m73 10q9-2 13-10" stroke="${shine}" stroke-width="1.25" fill="none" stroke-linecap="round"/>
+  <rect x="67" y="139" width="26" height="17" rx="6" fill="${shade}" stroke="${metal}" stroke-width=".8"/>
+  <text x="80" y="151" fill="${shine}" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="bold" letter-spacing=".6">${month.slice(5)}</text>
   </svg>`;
 }
 export function summitCardHtml(r) {

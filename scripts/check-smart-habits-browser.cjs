@@ -50,10 +50,12 @@ async function deadlineScenario(browser,base,theme){
   await p.goto(base+"#/progress");await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
   await p.locator("#today-count").waitFor();assert.equal(await p.locator("#today-count").innerText(),"6 из 7");
   assert.equal((await globals(p)).stats.currentMonthStats.days.at(-1).perfect,false);
+  const deadlineCell=p.locator('.calendar-day[data-date-key="2027-02-28"]');assert.equal(await deadlineCell.locator(".calendar-deadline").textContent(),"Н·М");assert.ok((await deadlineCell.getAttribute("class")).includes("is-counted"));
   await p.locator(".day-report").click();await p.getByText("Дедлайн: неделя").waitFor();await p.getByText("Дедлайн: месяц").waitFor();
   await shot(p,theme+"-deadline-incomplete");await p.locator(".modal-close").click();
   await log(p,"flex_week",1);assert.equal(await p.locator("#today-count").innerText(),"7 из 7");
   assert.equal((await globals(p)).stats.currentMonthStats.days.at(-1).perfect,true);
+  assert.ok((await deadlineCell.getAttribute("class")).includes("is-perfect"));
   await p.locator(".day-report").click();await p.getByText("Дедлайн: неделя").waitFor();await shot(p,theme+"-deadline-perfect");await p.locator(".modal-close").click();
   await p.clock.setFixedTime(new Date("2027-03-01T12:00:00Z"));await p.reload();
   const s=await globals(p);assert.equal(s.stats.flexible.points,170);assert.equal(s.stats.flexible.streaks.flex_week.series,1);assert.equal(s.stats.flexible.streaks.flex_month.series,1);

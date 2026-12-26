@@ -17,7 +17,7 @@ import { openModal, openConfirm } from "../components/modal.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { loadState } from "../state/storage.js";
 import { iconEdit, todayAvatarIcon, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
-import { isDayComplete } from "../logic/completion.js";
+import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { completedOn, todayKey } from "../logic/dateUtils.js";
 
 import { showToast } from "../components/toast.js";
@@ -134,7 +134,11 @@ function wireHabitsList(container) {
     card.onclick=e=>{if(!e.target.closest("button,a,input,.habit-expand-panel")) setOpen();};
     card.querySelector("[data-action='edit']").onclick=()=>openEditHabitModal(id);
     const mark=card.querySelector("[data-action='mark']");
-    if(mark) mark.onclick=()=>{const done=mark.getAttribute("aria-pressed")!=="true";if(setEntry(id,todayKey(),done)&&done)completionHaptic();};
+    if(mark) mark.onclick=()=>{const done=mark.getAttribute("aria-pressed")!=="true";if(setEntry(id,todayKey(),done)){
+      if(done)completionHaptic();
+      const updated=[...container.querySelectorAll(".habit-card")].find(el=>el.dataset.habitId===id)?.querySelector("[data-action='mark']");
+      if(updated&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&updated.animate)updated.animate([{transform:"scale(.88)"},{transform:"scale(1.08)",offset:.55},{transform:"scale(1)"}],{duration:210,easing:"ease-out"});
+    }};
   });
 }
 
@@ -169,14 +173,15 @@ function habitsListHtml(habits) {
       const entries = getEntriesForHabit(habit.id);
       const streak = computeCurrentStreak(habit, entries);
       const dailyGoal=dailyGoalAt(habit,tKey);
-      const meta = habit.type==="numeric" ? (dailyGoal.target ? escapeHtml(String(dailyGoal.target))+" "+escapeHtml(dailyGoal.unit||"")+" / день" : "Числовая · "+escapeHtml(habit.unit||"")) : "Каждый день";
+      const actual=habit.type==="numeric"?getNumericTotal(entries[tKey]):0;
+      const meta = habit.type==="numeric" ? (dailyGoal.target ? escapeHtml(String(actual))+" / "+escapeHtml(String(dailyGoal.target))+" "+escapeHtml(dailyGoal.unit||"")+" · день" : escapeHtml(String(actual))+" "+escapeHtml(habit.unit||"")+" · день") : "Ежедневная · отметка";
       const doneToday = isDayComplete(habit, entries[tKey]);
       const open=expanded.has(habit.id);
       const stats=computeHabitStats(habit,entries);
       const paused=pauseStatus().pausedToday;
       return `
         <li>
-          <div class="habit-card media-card compact-habit ${open?"is-expanded":""}" data-habit-id="${escapeHtml(habit.id)}">
+          <div class="habit-card media-card compact-habit ${doneToday?"is-done":""} ${open?"is-expanded":""}" data-habit-id="${escapeHtml(habit.id)}">
             <div class="habit-compact-head">
               ${todayAvatarIcon(habit)}
               <button type="button" class="habit-expand" aria-expanded="${open}"><span><strong>${escapeHtml(habit.name)}</strong><small>${meta}${streak ? " · "+streak+" дн." : ""}</small></span>${uiIcon("down")}</button>

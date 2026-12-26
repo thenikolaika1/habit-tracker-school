@@ -3,7 +3,7 @@ import { animateCount } from "../components/animatedCount.js";
 import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges, isChallengeDoneThisMonth, getChallengeProgress, getMedalForChallenge } from "../logic/challenges.js";
-import { todayParts, monthKey, monthLabel } from "../logic/dateUtils.js";
+import { todayParts, daysInMonth, monthKey, monthLabel } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { showToast } from "../components/toast.js";
 import { challengeProgressBadge, challengeHeroForId, wirePhotoFallback } from "../illustrations.js";
@@ -69,7 +69,7 @@ function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
         <div class="challenge-top"><span class="difficulty-label ${diff.className}"><span></span>${diff.label}</span>${done ? '<span class="challenge-earned">'+uiIcon("check")+' Пройдено</span>' : uiIcon("chevron")}</div>
         <div class="media-card-title">${challenge.title}</div>
         <div class="media-card-meta">${challenge.description}</div>
-        <div class="challenge-progress"><div class="summary-track" role="progressbar" aria-label="Прогресс испытания" aria-valuenow="${pctLabel}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pctLabel}%"></span></div><b>${pctLabel}%</b></div>
+        <div class="challenge-progress"><div class="summary-track" role="progressbar" aria-label="Прогресс испытания" aria-valuenow="${pctLabel}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pctLabel}%"></span></div><b>${pctLabel}%</b></div><small class="challenge-deadline">${done?"Условие выполнено":`До ${daysInMonth(Number(activeMonthKey.slice(0,4)),Number(activeMonthKey.slice(5))-1)}.${activeMonthKey.slice(5)}`}</small>
       </div>
     </div>`;
 }

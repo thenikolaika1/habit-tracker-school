@@ -3,9 +3,9 @@ import {esc,formatValue} from "../components/flexibleCards.js";
 import { uiIcon } from "../uiIcons.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { loadState } from "../state/storage.js";
-import { habitDayFilter, isGlobalPauseDay } from "../logic/dateUtils.js";
+import { habitDayFilter, isGlobalPauseDay, todayKey } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
-import { todayAvatarIcon } from "../illustrations.js";
+import { todayAvatarIcon, dayProgressRing } from "../illustrations.js";
 
 const MONTH_GENITIVE = [
   "января", "февраля", "марта", "апреля", "мая", "июня",
@@ -31,7 +31,7 @@ function formatDateLong(dateKey) {
  * since-deleted habit doesn't just lose that record — see mountainView.js's
  * wireProgressCalendar(). Eligibility follows the same dates as the mountain.
  */
-export function openDaySummary(dateKey, perHabit) {
+export function openDaySummary(dateKey, perHabit, result=null) {
   // Skip any habit that didn't exist yet on this date (earliestRelevantDateKey()
   // — its createdAt, or an earlier backfilled entry, see dateUtils.js) —
   // otherwise a habit added mid-month would show as "not done" on every
@@ -61,10 +61,13 @@ export function openDaySummary(dateKey, perHabit) {
   const [year,month]=dateKey.split("-").map(Number),state=loadState();
   const deadlines=isGlobalPauseDay(state.meta.globalPauses,dateKey)?[]:flexMonth(year,month-1,flexContext(state),state.meta.firstAscentStart).deadlines.get(dateKey)??[];
   const flexRows=deadlines.map(r=>`<li class="today-item ${r.reached?"is-done":""}">${todayAvatarIcon(r.habit)}<div class="today-item-body"><div class="today-item-name">${esc(r.habit.name)}</div><small>Дедлайн: ${r.goal.period==="week"?"неделя":"месяц"}</small></div><span class="summary-value">${formatValue(r.actual)}/${formatValue(r.goal.target)} ${esc(r.goal.unit)}</span><span class="today-check">${r.reached?uiIcon("check"):""}</span></li>`).join("");
+  const future=dateKey>todayKey(),closed=dateKey.slice(0,7)<todayKey().slice(0,7);
+  const feedback=future?"Будущий день":result?.paused?"Пауза":!result?.habitsCount?"Нет плана":result.perfect?"Идеальный день":result.counted?"Зачтённый день":result.completedCount?"Частично выполнен":"Не выполнен";
+  const overview=result?`<div class="premium-day-overview">${!future&&!result.paused&&result.habitsCount?`<div class="premium-day-donut">${dayProgressRing(result.completedCount/result.habitsCount)}<b>${Math.round(100*result.completedCount/result.habitsCount)}%</b></div>`:`<span class="premium-day-symbol">${uiIcon(future?"clock":result.paused?"pause":"neutral")}</span>`}<div><strong>${feedback}</strong><small>${future?"Будущие отметки недоступны":result.paused?"День не учитывается в плане":result.habitsCount?result.completedCount+" из "+result.habitsCount+" выполнено":"Нет запланированных привычек"}${closed?" · месяц закрыт":""}</small></div></div>`:"";
   openModal({
     title: "Итоги дня",
     bodyHtml: `
-      <p class="day-detail-date">${formatDateLong(dateKey)}</p>${isGlobalPauseDay(loadState().meta.globalPauses,dateKey) ? '<div class="pause-banner">'+uiIcon("pause")+'<p>День паузы — не учитывается в плане.</p></div>' : ""}
+      <p class="day-detail-date">${formatDateLong(dateKey)}</p>${overview}${isGlobalPauseDay(loadState().meta.globalPauses,dateKey) ? '<div class="pause-banner">'+uiIcon("pause")+'<p>День паузы — не учитывается в плане.</p></div>' : ""}
       <ul class="today-list">${rows+flexRows || `<li class="empty-state"><p>Нет активных привычек.</p></li>`}</ul>
     `,
   });

@@ -1,4 +1,5 @@
 import {flexContext} from "../logic/flexibleAscent.js";
+import {revisionAt} from "../logic/flexibleGoals.js";
 import {combinedStreak} from "../logic/progress.js";
 import { renderFlexibleSection,dailyLocalProgress } from "../components/flexibleCards.js";
 import { getFlexHabits } from "../state/flexibleHabits.js";
@@ -153,7 +154,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
   setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress);
   wireTodayList(container, stats, tKey);
-  wireProgressCalendar(container, stats);
+  wireProgressCalendar(container, stats, viewedData.monthStats);
   // Only wired here, on the screen's first mount (or a remount after
   // leaving and coming back) — unlike wireProgressCalendar/wireTodayList,
   // the header these buttons live in is never rebuilt by patchMountainView,
@@ -214,7 +215,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
       }
     }
   }
-  wireProgressCalendar(container, stats);
+  wireProgressCalendar(container, stats, viewedData.monthStats);
 
   const summary=container.querySelector("#progress-habits-summary-section");
   const draft=document.createElement("template");
@@ -251,6 +252,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
       const btn=item.querySelector(".today-check"), nextBtn=fresh.querySelector(".today-check");
       if(btn.getAttribute("aria-pressed")!==nextBtn.getAttribute("aria-pressed")){
         btn.setAttribute("aria-pressed",nextBtn.getAttribute("aria-pressed"));btn.innerHTML=nextBtn.innerHTML;
+        if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&btn.animate)btn.animate([{transform:"scale(.91)"},{transform:"scale(1.06)",offset:.55},{transform:"scale(1)"}],{duration:190,easing:"ease-out"});
         btn.classList.toggle("just-completed",nextBtn.classList.contains("just-completed"));
       }
       const input=item.querySelector("input"), nextInput=fresh.querySelector("input");
@@ -281,71 +283,83 @@ function wireMonthNav(container) {
 // resetting the selection highlight every time.
 let selectedDateKey = null;
 
+function dayState(result, day) {
+  if(day>todayKey())return "Будущий день";
+  if(result?.paused)return "Пауза";
+  if(!result?.habitsCount)return "Нет плана";
+  if(result.perfect)return "Идеальный день";
+  if(result.counted)return "Зачтённый день";
+  return result.completedCount>0?"Частично выполнен":"Не выполнен";
+}
+function dayReportHtml(report) {
+  const date=new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"});
+  const state=dayState(report,report.dateKey);
+  return `<div class="day-report-date"><span class="day-report-icon">${uiIcon("page")}</span><span><strong>${report.dateKey===todayKey()?"Сегодня · ":""}${date}</strong><small>${state}${report.dateKey>todayKey()||report.paused||!report.habitsCount?"":" · "+report.completedCount+" из "+report.habitsCount+" выполнено"}</small></span></div>${uiIcon("chevron")}`;
+}
 function progressCalendarHtml(monthStats, year, month) {
   const grid = buildMonthGrid(year, month);
-  const report = monthStats.days.find(d => d.dateKey === todayKey()) ?? monthStats.days.at(-1);
+  const report = monthStats.days.find(d => d.dateKey === selectedDateKey) ?? monthStats.days.find(d=>d.dateKey===todayKey()) ?? monthStats.days.at(-1);
   const weekdays = weekdayHeader();
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
+  const flexibleById=new Map((loadState().flexHabits??[]).map(h=>[h.id,h]));
+  const closed=!isCurrentMonth({year,month});
 
   return `
-    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>${pickerButton("progress-calendar-picker","Выбрать месяц календаря")}<button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${isCurrentMonth({year,month})?"disabled":""}>${iconChevronRight()}</button></div></div>
+    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>${pickerButton("progress-calendar-picker","Выбрать месяц календаря")}<button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${closed?"":"disabled"}>${iconChevronRight()}</button></div></div>
+    ${closed?`<div class="calendar-closed">${uiIcon("lock")} Закрытый месяц · только просмотр</div>`:""}
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
     <div class="calendar-grid" id="progress-cal-grid">
-      ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
+      ${grid.map(cell => progressCellHtml(cell,dayResultByKey,flexibleById,closed)).join("")}
     </div>
     ${monthStats.provisional?'<p class="smart-disclaimer">Итог предварительный до закрытия гибких целей.</p>':monthStats.flexible&&monthStats.progress===1&&monthStats.rewardProgress<1?'<p class="smart-disclaimer">Маршрут пройден. Медаль требует подтверждения полного плана без сокращений.</p>':""}
-    <div class="cal-key"><span>${uiIcon("ring-full")} Всё</span><span>${uiIcon("ring-partial")} Частично</span><span>${uiIcon("ring-empty")} Нет</span><span>${uiIcon("neutral")} Нет плана</span><span>${uiIcon("pause")} Пауза</span></div>
-    <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.paused ? "День паузы" : report.completedCount+" из "+report.habitsCount+" выполнено"} ›</button>
+    <div class="cal-key premium-cal-key"><span><i class="legend-perfect"></i> Идеальный</span><span><i class="legend-counted"></i> Зачтён</span><span><i class="legend-partial"></i> Частично</span><span><i class="legend-empty"></i> Нет</span><span><i class="legend-neutral"></i> Нет плана</span><span>${uiIcon("pause")} Пауза</span>${monthStats.flexible?'<span><b class="legend-deadline">Н / М</b> Дедлайн недели / месяца</span>':""}</div>
+    <button class="day-report" data-date-key="${report.dateKey}">${dayReportHtml(report)}</button>
   `;
 }
-
-function progressCellHtml(cell, dayResultByKey) {
+function progressCellHtml(cell, dayResultByKey, flexibleById, closed) {
   if (!cell) return `<div class="calendar-cell"></div>`;
   const result = dayResultByKey.get(cell.dateKey);
   const classes = ["calendar-day"];
   if (cell.isToday) classes.push("is-today");
-  if (result && result.counted) classes.push("is-done");
   if (cell.isFuture) classes.push("is-future");
-  const neutral = !cell.isFuture && result && result.habitsCount === 0;
-  if (neutral) classes.push("is-neutral");
-  if (result?.paused) classes.push("is-paused");
-  if (cell.dateKey === selectedDateKey) classes.push("is-selected");
-
-  // Mini progress ring: only for a past-or-current day with something
-  // completed — a future day never has data, and a day with 0 completed
-  // habits gets no ring at all (dayProgressRing() is simply not called).
-  // Divides by result.habitsCount (how many habits existed THAT day, see
-  // computeMonthDayResults in progress.js), not the current total active
-  // habit count — otherwise a day fully completed before a later habit
-  // was even added would render as a partial ring instead of a full one.
-  const pct = !cell.isFuture && result && result.habitsCount > 0 ? result.completedCount / result.habitsCount : 0;
-  const ring = pct > 0 ? dayProgressRing(pct) : "";
-
-  return `
-    <div class="calendar-cell">
-      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${cell.day}: ${cell.isFuture ? "будущий день" : result?.paused ? "день паузы" : neutral ? "нет запланированных привычек" : result ? result.completedCount + " из " + result.habitsCount + " выполнено" : "нет данных"}">
-        ${ring}
-        <span class="calendar-day-value">${cell.day}</span>${result?.paused ? uiIcon("pause","calendar-pause") : ""}
-      </button>
-    </div>`;
+  else if(result?.paused)classes.push("is-paused");
+  else if(!result?.habitsCount)classes.push("is-neutral");
+  else if(result.perfect)classes.push("is-perfect","is-done");
+  else if(result.counted)classes.push("is-counted","is-done");
+  else if(result.completedCount>0)classes.push("is-partial");
+  else classes.push("is-empty");
+  if(closed)classes.push("is-closed");
+  if(cell.dateKey===selectedDateKey)classes.push("is-selected");
+  const pct=!cell.isFuture&&result?.habitsCount>0?result.completedCount/result.habitsCount:0;
+  // Future/neutral/paused days do not imply an obligation or credit.
+  const ring=!cell.isFuture&&!result?.paused&&result?.habitsCount>0?dayProgressRing(pct):"";
+  const kinds=new Set((result?.deadlines??[]).map(r=>flexibleById.get(r.id)).filter(Boolean).map(h=>revisionAt(h,cell.dateKey)?.period));
+  const kindLabel=[kinds.has("week")?"недели":"",kinds.has("month")?"месяца":""].filter(Boolean).join(" и ");
+  const badge=[kinds.has("week")?"Н":"",kinds.has("month")?"М":""].filter(Boolean).join("·");
+  if(badge)classes.push("has-deadline");
+  const detail=!cell.isFuture&&!result?.paused&&result?.habitsCount>0?", "+result.completedCount+" из "+result.habitsCount+" выполнено":"";
+  return `<div class="calendar-cell">
+    <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-pressed="${cell.dateKey===selectedDateKey}" aria-label="${cell.day}: ${dayState(result,cell.dateKey)}${detail}${badge?", дедлайн "+kindLabel:""}${closed?", закрытый месяц":""}">
+      ${ring}<span class="calendar-day-value">${cell.day}</span>${result?.paused?uiIcon("pause","calendar-pause"):badge?`<span class="calendar-deadline" aria-hidden="true">${badge}</span>`:""}
+    </button></div>`;
 }
-
-function wireProgressCalendar(container, stats) {
+function wireProgressCalendar(container, stats, monthStats) {
   const trigger=container.querySelector("#progress-calendar-picker");
   setPickerLabel(trigger,monthLabel(viewedMonth.year,viewedMonth.month));wireProgressPicker(container,trigger);
   container.querySelectorAll(".progress-month-nav-btn").forEach(button => button.onclick = () => {
     viewedMonth = button.dataset.dir === "prev" ? prevMonth(viewedMonth) : nextMonth(viewedMonth);
     renderMountainView(container);animateCalendarChange(container.querySelector("#progress-cal-grid"));
   });
-  container.querySelector(".day-report").onclick = () => openDaySummary(container.querySelector(".day-report").dataset.dateKey, stats.historyPerHabit);
-  container.querySelectorAll("#progress-cal-grid .calendar-day").forEach((btn) => {
-    btn.onclick = () => {
-      selectedDateKey = btn.dataset.dateKey;
-      container.querySelectorAll("#progress-cal-grid .calendar-day.is-selected").forEach((el) => {
-        if (el !== btn) el.classList.remove("is-selected");
-      });
-      btn.classList.add("is-selected");
-      openDaySummary(btn.dataset.dateKey, stats.historyPerHabit);
+  const report=container.querySelector(".day-report");
+  report.onclick=()=>openDaySummary(report.dataset.dateKey,stats.historyPerHabit,monthStats.days.find(d=>d.dateKey===report.dataset.dateKey));
+  container.querySelectorAll("#progress-cal-grid .calendar-day").forEach(btn=>{
+    btn.onclick=()=>{
+      selectedDateKey=btn.dataset.dateKey;
+      container.querySelectorAll("#progress-cal-grid .calendar-day.is-selected").forEach(el=>{el.classList.remove("is-selected");el.setAttribute("aria-pressed","false");});
+      btn.classList.add("is-selected");btn.setAttribute("aria-pressed","true");
+      const day=monthStats.days.find(d=>d.dateKey===selectedDateKey);
+      if(day){report.dataset.dateKey=day.dateKey;report.innerHTML=dayReportHtml(day);}
+      openDaySummary(selectedDateKey,stats.historyPerHabit,day);
     };
   });
 }

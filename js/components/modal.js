@@ -3,9 +3,13 @@ import { uiIcon } from "../uiIcons.js";
 // browser/PWA-webview compatibility) — just a fixed-position backdrop + sheet.
 
 let activeModal = null;
+let closingBackdrop = null;
 
 export function openModal({ title, bodyHtml, onMount, onClose }) {
   closeModal();
+  closingBackdrop?.remove();
+  closingBackdrop=null;
+  const previousFocus=document.activeElement;
 
   const backdrop = document.createElement("div");
   backdrop.className = "modal-backdrop";
@@ -28,16 +32,35 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";
 
+  const viewport=window.visualViewport;
+  const fitViewport=()=>{if(viewport){backdrop.style.setProperty("--modal-visual-height",viewport.height+"px");backdrop.style.setProperty("--modal-visual-top",viewport.offsetTop+"px");}};
+  fitViewport();viewport?.addEventListener("resize",fitViewport);viewport?.addEventListener("scroll",fitViewport);
+  let closed=false;
   const close = () => {
+    if(closed)return;closed=true;
     document.body.style.overflow = "";
-    backdrop.remove();
+    viewport?.removeEventListener("resize",fitViewport);viewport?.removeEventListener("scroll",fitViewport);
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches){backdrop.remove();}
+    else {
+      backdrop.inert=true;backdrop.setAttribute("aria-hidden","true");backdrop.classList.add("is-closing");
+      closingBackdrop?.remove();closingBackdrop=backdrop;
+      setTimeout(()=>{backdrop.remove();if(closingBackdrop===backdrop)closingBackdrop=null;},160);
+    }
     document.removeEventListener("keydown", onKeydown);
     if (activeModal === controller) activeModal = null;
+    if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
     if (onClose) onClose();
   };
 
   const onKeydown = (e) => {
-    if (e.key === "Escape") close();
+    if (e.key === "Escape") {e.preventDefault();close();}
+    else if(e.key==="Tab"){
+      const controls=[...sheet.querySelectorAll("button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex='0'],summary")].filter(el=>el.getClientRects().length&&!el.closest("[hidden],[inert]"));
+      if(!controls.length)return;
+      if(!sheet.contains(document.activeElement)||(e.shiftKey&&document.activeElement===controls[0])||(!e.shiftKey&&document.activeElement===controls.at(-1))){
+        e.preventDefault();(e.shiftKey?controls.at(-1):controls[0]).focus();
+      }
+    }
   };
 
   backdrop.addEventListener("click", (e) => {
@@ -49,6 +72,7 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   const controller = { close, sheet, backdrop };
   activeModal = controller;
 
+  sheet.querySelector(".modal-close").focus({preventScroll:true});
   if (onMount) onMount(sheet, close);
 
   return controller;

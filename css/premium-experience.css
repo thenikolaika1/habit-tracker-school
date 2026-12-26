@@ -1,0 +1,288 @@
+/* Premium Experience v67: surface tokens complement Immersive Mountain.
+   Never override the approved .immersive-hero or the living-world scene. */
+:root {
+ --pe-paper:#fbfcf8;--pe-tint:#eef4e9;--pe-border:#d4dfd0;--pe-line:#c4d2c0;
+ --pe-ink:#233d2a;--pe-muted:#526551;--pe-green:#347043;--pe-green-ink:#fff;
+ --pe-soft-green:#dcebd8;--pe-ring:#4b8654;--pe-ring-light:#7ba283;
+ --pe-shadow:0 2px 4px #23402a09,0 8px 22px #2843300d;
+ --pe-raised:0 3px 8px #203b2510,0 13px 26px #243c2817;
+ --pe-radius:19px;--pe-control:13px;--pe-speed:180ms;
+}
+:root[data-theme="dark"] {
+ --pe-paper:#23362b;--pe-tint:#2d4334;--pe-border:#405848;--pe-line:#506959;
+ --pe-ink:#f0f4e9;--pe-muted:#b9ccbb;--pe-green:#a4d391;--pe-green-ink:#17351f;
+ --pe-soft-green:#344e3a;--pe-ring:#a1d293;--pe-ring-light:#7daa80;
+ --pe-shadow:0 2px 5px #09140d39,0 8px 20px #09140d26;
+ --pe-raised:0 4px 10px #09140d45,0 15px 27px #09140d33;
+}
+.view:not(.progress-view) {background:linear-gradient(180deg,var(--color-bg),var(--pe-paper) 43%,var(--color-bg))}
+.view:not(.progress-view) .nature-header{min-height:142px;margin-bottom:15px}
+.nature-header h1{font-weight:700;letter-spacing:-.042em}
+.view :is(.habit-card.compact-habit,.smart-card,.today-list .today-item,.expedition-card,.award-tile,.achievement-tile,.achievement-card--incomplete,.settings-group,.settings-intro,.completed-habits,.month-habits-summary,.month-summary,.day-pill,.popular-habit-card){
+ background:var(--pe-paper);color:var(--pe-ink);border:1px solid var(--pe-border);border-radius:var(--pe-radius);box-shadow:var(--pe-shadow);
+}
+.view :is(.habit-card.compact-habit.is-done,.smart-card.is-reached,.today-list .today-item.is-done,.expedition-card.is-done){
+ border-color:var(--pe-ring-light);background:linear-gradient(120deg,var(--pe-tint),var(--pe-paper) 72%);
+}
+.view :is(.habit-card.compact-habit,.smart-card,.expedition-card,.award-tile,.today-list .today-item,.settings-group) {
+ transition:background-color var(--pe-speed) ease,border-color var(--pe-speed) ease,box-shadow var(--pe-speed) ease;
+}
+.habit-list,.today-list,.smart-list,.challenge-list {gap:11px}
+.habit-compact-head {grid-template-columns:42px minmax(0,1fr) 44px 44px;gap:7px;padding:11px}
+.habit-compact-head .today-item-avatar,.smart-card-head .today-item-avatar,.today-list .today-item-avatar {
+ width:42px;height:42px;border-radius:14px;background:var(--pe-soft-green);color:var(--pe-green);box-shadow:inset 0 1px 0 #ffffff29;
+}
+.habit-expand {min-height:44px;gap:3px;text-align:left}
+.habit-expand strong,.smart-card-head h4,.today-item-name {font-weight:700;color:var(--pe-ink);font-size:16px;letter-spacing:-.016em}
+.habit-expand small,.smart-card-head small,.today-item-streak {font-weight:500;color:var(--pe-muted);line-height:1.35;font-size:12px}
+.habit-compact-head .media-card-icon-btn{width:44px;height:44px;border-radius:var(--pe-control);background:var(--pe-tint);color:var(--pe-green)}
+.habit-compact-head .habit-mark,.today-list button.today-check {width:44px;height:44px;border-radius:50%;border:1.5px solid var(--pe-line);background:var(--pe-tint);flex:none;color:var(--pe-green)}
+.habit-compact-head span.habit-mark{background:none;border:0}
+.habit-compact-head .habit-mark[aria-pressed="true"],.today-list .today-item.is-done button.today-check{background:var(--pe-green);color:var(--pe-green-ink);border-color:var(--pe-green)}
+.habit-compact-head .habit-mark .ui-icon,.today-check .ui-icon {width:22px;height:22px;stroke-width:2.1}
+.view .today-list .today-item {min-height:68px;padding:12px;gap:10px}
+.progress-view #today-section .today-item {min-height:68px;border-radius:var(--pe-radius)}
+.progress-view #today-section .today-item-name{font-size:18px}
+.today-item-input{width:65px;border-radius:var(--pe-control);min-height:44px;background:var(--pe-tint);border:1px solid var(--pe-border);color:var(--pe-ink);font-weight:700}
+.habit-expand-inner{padding:0 12px 12px}
+.habit-expanded-stats {background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:14px;padding:12px 0}
+.habit-expanded-stats b{font:700 28px/1.1 var(--font-display);color:var(--pe-ink)}
+.habit-expanded-stats small{color:var(--pe-muted)}
+.smart-section {margin:24px 0}
+.smart-card{padding:15px}
+.smart-card-head {margin-bottom:13px}
+.smart-card-head h4{font-size:17px}
+.smart-period-summary{gap:10px;padding:12px;border:1px solid var(--pe-border);border-radius:15px;background:var(--pe-tint)}
+.smart-period-top{gap:6px}
+.smart-period-pill{background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:8px;color:var(--pe-muted);font-size:11px}
+.smart-period-state{font-weight:600;color:var(--pe-muted);font-size:11px}
+.smart-period-state.is-reached{color:var(--pe-green);font-weight:750}
+.smart-value strong{font:700 clamp(28px,8vw,36px)/1 var(--font-display);letter-spacing:-.04em;color:var(--pe-ink)}
+.smart-value span{font-size:14px;font-weight:600;color:var(--pe-muted)}
+.smart-value b{font-size:13px;border-radius:8px;background:var(--pe-paper);padding:4px 7px;color:var(--pe-green)}
+.smart-track,.daily-track,.summary-track,.monthly-track {background:var(--pe-line);height:7px}
+.smart-track i,.daily-track>span,.summary-track>span,.monthly-track>span{background:linear-gradient(90deg,var(--pe-ring),var(--pe-green));border-radius:inherit}
+.smart-local-daily{gap:6px;margin:10px 0;font-size:12px;font-weight:600;color:var(--pe-muted)}
+.smart-local-daily .smart-track{height:6px}
+.smart-card .smart-disclaimer,.smart-pending{font-size:11.5px;color:var(--pe-muted)}
+.smart-pending {padding:8px 9px;background:var(--pe-tint);border-radius:9px;overflow-wrap:anywhere}
+.smart-goal-details {border-top:1px solid var(--pe-border);padding-top:7px;color:var(--pe-muted)}
+.smart-goal-details summary{font-weight:650;min-height:36px;color:var(--pe-green)}
+.smart-changes li{align-items:baseline;border-color:var(--pe-border);font-variant-numeric:tabular-nums}
+.smart-changes li span{font-weight:650;color:var(--pe-ink)}
+.smart-actions{gap:8px}
+.smart-actions .btn{min-height:44px;font-size:13px}
+.smart-icon-button {border:1px solid var(--pe-border);background:var(--pe-tint);color:var(--pe-green);border-radius:var(--pe-control)}
+/* Controls and focus: the approved title date picker keeps its exact v66
+   rendering, while the rest of the native-accessible UI is consolidated. */
+:where(.view,.modal-sheet,.summit-results) .btn{
+ border:1px solid var(--pe-border);background:var(--pe-tint);color:var(--pe-green);border-radius:var(--pe-control);font-weight:650;min-height:44px;box-shadow:none;
+}
+:where(.view,.modal-sheet,.summit-results) .btn.btn-primary{background:var(--pe-green);border-color:var(--pe-green);color:var(--pe-green-ink);box-shadow:0 3px 10px #224b2920}
+:where(.view,.modal-sheet) .btn.btn-danger{background:var(--pe-paper);color:var(--color-danger);border-color:var(--color-danger)}
+:where(.view,.modal-sheet) .btn:disabled{opacity:.5;box-shadow:none;cursor:not-allowed}
+:where(.view,.modal-sheet) :is(input:not([type=checkbox]),textarea,select) {border-radius:var(--pe-control);background:var(--pe-tint);border:1px solid var(--pe-border);color:var(--pe-ink);font-size:16px}
+:where(.view,.modal-sheet) :is(input,textarea,select){scroll-margin:16px}
+:where(.view,.modal-sheet) input[type=checkbox]{accent-color:var(--pe-green)}
+:where(.view,.modal-sheet) :is(input,textarea,select):focus{border-color:var(--pe-ring);outline:2px solid var(--pe-ring-light);outline-offset:1px}
+:where(.view,.modal-sheet,.tabbar,.summit-celebration) :is(button,a,summary,[role=button]):focus-visible{outline:2px solid var(--pe-ring);outline-offset:3px}
+:where(.view,.modal-sheet) :is(.segmented,.settings-theme-picker){border:1px solid var(--pe-border);background:var(--pe-tint);border-radius:14px}
+:where(.view,.modal-sheet) .segmented button{min-height:44px;border-radius:11px;color:var(--pe-muted)}
+:where(.view,.modal-sheet) .segmented button.is-active {color:var(--pe-green);background:var(--pe-paper);box-shadow:0 1px 6px #173c2120}
+.settings-dropdown-trigger{min-height:44px;background:var(--pe-tint);border:1px solid var(--pe-border);color:var(--pe-green)}
+.settings-dropdown-menu{background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:15px;box-shadow:var(--pe-raised)}
+.settings-dropdown-menu button{min-height:44px}
+.app-toast {background:var(--pe-paper);color:var(--pe-ink);border:1px solid var(--pe-border);border-radius:17px;box-shadow:var(--pe-raised)}
+.empty-state{background:var(--pe-tint);border:1px dashed var(--pe-line);border-radius:var(--pe-radius);color:var(--pe-muted)}
+.empty-state .empty-symbol{color:var(--pe-green)}
+.modal-backdrop{top:var(--modal-visual-top,0px);height:var(--modal-visual-height,100dvh);bottom:auto;background:#14271cb0}
+.modal-sheet {max-height:calc(var(--modal-visual-height,100dvh) - 12px);overscroll-behavior:contain;background:var(--pe-paper);color:var(--pe-ink);border:1px solid var(--pe-border);box-shadow:var(--pe-raised);border-radius:23px 23px 0 0}
+@media(min-width:640px){.modal-sheet{max-height:calc(var(--modal-visual-height,100dvh) - 48px);border-radius:23px}}
+.modal-header h2{font:700 25px/1.15 var(--font-display);letter-spacing:-.025em}
+.modal-close{width:44px;height:44px;background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:50%;color:var(--pe-green)}
+.modal-message{color:var(--pe-muted)}
+.modal-backdrop.is-closing{pointer-events:none;animation:pe-backdrop-out 150ms ease both}
+.modal-backdrop.is-closing .modal-sheet{animation:pe-sheet-out 150ms ease both}
+@keyframes pe-backdrop-out{to{opacity:0}}
+@keyframes pe-sheet-out{to{transform:translateY(16px);opacity:0}}
+.smart-form{gap:8px}
+.smart-form .field{display:grid;gap:5px;margin-bottom:5px}
+.smart-form .field label{font-size:12px;font-weight:750;color:var(--pe-muted);letter-spacing:.015em}
+.smart-form input,.smart-form textarea{min-height:48px;padding:11px 12px;line-height:1.4}
+.smart-form #habit-target{font-weight:700;font-variant-numeric:tabular-nums}
+.smart-preview{background:var(--pe-soft-green);border-color:var(--pe-line);border-radius:15px}
+.smart-preview strong{color:var(--pe-ink)}
+.smart-unit-options summary{min-height:44px;display:flex;align-items:center}
+.unit-picker-item{min-height:44px;border-radius:12px;background:var(--pe-tint);border:1px solid var(--pe-border)}
+.unit-picker-item.is-active{background:var(--pe-soft-green);color:var(--pe-green);border-color:var(--pe-ring)}
+#habit-goal-error:not(:empty),#flex-day-error:not(:empty){padding:9px 10px;border:1px solid var(--color-danger);border-radius:10px;color:var(--color-danger)}
+/* The tested tab-bar geometry, hit boxes and Safe Area are unchanged. */
+.tabbar{background:var(--pe-paper);border-top:1px solid var(--pe-border);box-shadow:0 -3px 16px #163d2114;border-radius:19px 19px 0 0}
+.tabbar-indicator>span{background:var(--pe-green);border-radius:12px;box-shadow:0 3px 7px #234c2923}
+.tab-item {color:var(--pe-muted);font-weight:600}
+.tab-item.is-active{color:var(--pe-green)}
+.tab-item.is-active .tab-icon{color:var(--pe-green-ink)}
+.tab-item .tab-icon-svg path{stroke-width:1.85}
+.tab-item:active .tab-icon-svg{transform:scale(.90)}
+/* Interactive calendar: track means planned, arc means completed fraction.
+   Perfect (full tinted core), counted, partial, empty, no plan and pause
+   have different shapes/text treatment rather than a rainbow palette. */
+.progress-view .progress-calendar {padding:16px 11px 12px;margin:20px 0;background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:22px;box-shadow:var(--pe-shadow)}
+.progress-calendar>.section-line {gap:6px;margin-bottom:13px;flex-wrap:wrap}
+.progress-calendar .section-heading{font-size:23px;margin:0}
+.progress-calendar .cal-nav {gap:4px;margin-left:auto}
+.progress-calendar .progress-month-nav-btn{border-radius:12px;min-width:36px;min-height:44px;border:1px solid var(--pe-border);color:var(--pe-green);background:var(--pe-tint)}
+.progress-calendar .date-picker-trigger{border-radius:12px;background:var(--pe-tint);border-color:var(--pe-border);color:var(--pe-ink)}
+.progress-calendar .calendar-weekdays{margin-bottom:7px}
+.progress-calendar .calendar-weekdays span{font-weight:650;color:var(--pe-muted)}
+.progress-calendar .calendar-grid{gap:3px}
+.progress-calendar .calendar-day{width:100%;height:100%;border:1px solid transparent;box-shadow:none;color:var(--pe-ink);font-weight:600;background:transparent;font-size:clamp(12px,3.5vw,15px);outline:none}
+.progress-calendar .calendar-day-ring{inset:0;width:100%;height:100%}
+.progress-calendar .calendar-day-ring-track,.progress-calendar .calendar-day.is-done .calendar-day-ring-track {stroke:var(--pe-line);opacity:.8;stroke-width:1.5}
+.progress-calendar .calendar-day-ring-progress,.progress-calendar .calendar-day.is-done .calendar-day-ring-progress{stroke:var(--pe-ring);stroke-width:2.25;stroke-linecap:butt;opacity:1;animation:none}
+.progress-calendar .calendar-day.is-partial .calendar-day-ring-progress{stroke:var(--pe-ring-light);stroke-width:2}
+.progress-calendar .calendar-day.is-counted{font-weight:750}
+.progress-calendar .calendar-day.is-perfect{background:var(--pe-soft-green);color:var(--pe-green);font-weight:800}
+.progress-calendar .calendar-day.is-perfect .calendar-day-ring-progress{stroke:var(--pe-green);stroke-width:2.65}
+.progress-calendar .calendar-day.is-neutral:not(.is-today){background:var(--pe-tint);color:var(--pe-muted);border-color:transparent;box-shadow:none}
+.progress-calendar .calendar-day.is-paused{background:var(--pe-tint);color:var(--pe-muted);border:1px dashed var(--pe-ring-light)}
+.progress-calendar .calendar-day.is-future{border:1px dashed var(--pe-border);color:var(--pe-muted);opacity:.62;box-shadow:none}
+.progress-calendar .calendar-day.is-today{border:1.5px solid var(--pe-green);color:var(--pe-green);background:var(--pe-tint);box-shadow:none}
+.progress-calendar .calendar-day.is-today.is-perfect{background:var(--pe-soft-green)}
+.progress-calendar .calendar-day.is-selected{outline:2px solid var(--pe-green);outline-offset:1px;box-shadow:none;background:var(--pe-tint);color:var(--pe-green)}
+.progress-calendar .calendar-day.is-selected.is-perfect{background:var(--pe-soft-green)}
+.progress-calendar .calendar-day:focus-visible{outline:2px solid var(--pe-green);outline-offset:1px}
+.progress-calendar .calendar-day.has-deadline .calendar-day-value,.progress-calendar .calendar-day.is-paused .calendar-day-value{transform:translateY(-4px)}
+.calendar-deadline,.progress-calendar .calendar-pause{position:absolute;bottom:13%;font-size:8px;font-weight:800;line-height:1;color:var(--pe-green);z-index:1}
+.progress-calendar .calendar-pause{width:9px;height:9px}
+.calendar-closed{display:flex;align-items:center;gap:5px;color:var(--pe-muted);font-size:11px;font-weight:650;margin:0 0 10px}
+.calendar-closed svg{width:13px;height:13px}
+.premium-cal-key{display:flex;flex-wrap:wrap;gap:7px 10px;margin:13px 0}
+.premium-cal-key span{font-size:11px;color:var(--pe-muted);display:flex;align-items:center;gap:4px}
+.premium-cal-key i{display:block;width:12px;height:12px;border:1.5px solid var(--pe-line);border-radius:50%;flex:none}
+.premium-cal-key .legend-perfect{border:2px solid var(--pe-green);background:var(--pe-soft-green)}
+.premium-cal-key .legend-counted{border-color:var(--pe-green) var(--pe-green) var(--pe-green) var(--pe-line)}
+.premium-cal-key .legend-partial{border-color:var(--pe-ring-light) var(--pe-line) var(--pe-line) var(--pe-line)}
+.premium-cal-key .legend-neutral{border:0;background:var(--pe-tint);border-bottom:1px solid var(--pe-muted)}
+.premium-cal-key .legend-deadline{font-size:9px;color:var(--pe-green)}
+.premium-cal-key svg{width:12px;height:12px;color:var(--pe-muted)}
+.day-report{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px;background:var(--pe-tint);color:var(--pe-ink);border:1px solid var(--pe-border);border-radius:14px;min-height:55px;box-shadow:none}
+.day-report-date{display:flex;align-items:center;gap:9px;text-align:left;min-width:0}
+.day-report-icon{display:grid;place-items:center;width:34px;height:34px;background:var(--pe-soft-green);border-radius:10px;color:var(--pe-green);flex:none}
+.day-report-date strong{display:block;font-size:13px;font-weight:750}
+.day-report-date small{display:block;font-size:11px;color:var(--pe-muted);line-height:1.35}
+.day-report>.ui-icon{width:17px;height:17px;color:var(--pe-green);flex:none}
+.view .day-pill {padding:10px 12px;border-radius:15px}
+.view .day-pill.is-today{border:1.5px solid var(--pe-green);background:var(--pe-tint)}
+.view .day-pill.is-done{border-color:var(--pe-ring-light)}
+.day-pill-body{color:var(--pe-ink)}
+.day-pill.is-locked:not(.is-done),.day-pill:disabled:not(.is-done){color:var(--pe-muted);opacity:.72}
+.day-detail-date{font:700 21px var(--font-display);color:var(--pe-ink)}
+/* Achievements: collected medallions sit on a restrained gallery surface.
+   Historical records, award conditions, and the existing challenge images
+   remain the same. */
+.award-summary,.expedition-summary{
+ background:linear-gradient(135deg,#284c37,#426e4c);border-radius:21px;box-shadow:var(--pe-raised);color:#f4faef;border:1px solid #ffffff20
+}
+.award-summary strong,.expedition-summary strong{font:700 35px/1.08 var(--font-display);letter-spacing:-.035em}
+.award-summary small,.expedition-summary small{color:#e2edda}
+.summit-collection{background:var(--pe-paper);border:1px solid var(--pe-border);border-radius:22px;padding:14px;box-shadow:var(--pe-shadow)}
+.collection-heading{gap:6px;margin-bottom:13px;align-items:flex-start}
+.collection-heading small{font-size:9px;letter-spacing:.085em;color:var(--pe-muted)}
+.collection-heading h3{font-size:clamp(20px,5.8vw,26px);letter-spacing:-.035em;line-height:1.05;margin-top:4px;color:var(--pe-ink)}
+.collection-heading .date-picker-trigger{background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:12px}
+.collection-year-stats{background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:14px;gap:0;padding:7px 2px;margin-bottom:9px}
+.collection-year-stats>div{background:none;padding:7px;min-width:0;border-radius:0}
+.collection-year-stats>div+div{border-left:1px solid var(--pe-line)}
+.collection-year-stats small{color:var(--pe-muted);font-size:10.5px;line-height:1.25}
+.collection-year-stats strong{font:700 clamp(17px,5vw,23px)/1.12 var(--font-display);color:var(--pe-ink);letter-spacing:-.02em;overflow-wrap:anywhere}
+.collection-year-meter{height:5px;overflow:hidden;border-radius:8px;background:var(--pe-line);margin:0 0 16px}
+.collection-year-meter span{display:block;height:100%;background:var(--pe-green);border-radius:inherit}
+.collection-grid{gap:8px}
+.collection-medal{border-radius:15px;background:var(--pe-tint);border:1px solid var(--pe-border);padding:10px 3px 9px;gap:4px;color:var(--pe-ink);min-width:0}
+.collection-medal .summit-medal{width:100%;max-width:82px;filter:drop-shadow(0 3px 3px #1c36222b)}
+.collection-medal.is-unearned .summit-medal{filter:grayscale(.82) saturate(.4);opacity:.48}
+.collection-medal.is-earned{background:linear-gradient(150deg,var(--pe-paper),var(--pe-soft-green));border-color:#ba9b61;box-shadow:0 3px 10px #aa8b4423}
+.collection-medal b{font-weight:750;font-size:13px}
+.collection-medal small{font-size:10px;color:var(--pe-muted);font-weight:550}
+.collection-medal.is-earned small{color:var(--pe-green);font-weight:700}
+.collection-note{color:var(--pe-muted);font-size:11.5px}
+.summit-collection h4{font:700 18px var(--font-display);margin-top:15px}
+.collection-history-row{border:1px solid var(--pe-border);background:var(--pe-tint);border-radius:12px;min-height:49px;padding:10px}
+.collection-history-row small{color:var(--pe-muted)}
+.view .award-tile{min-height:145px;border-radius:16px;gap:9px}
+.view .award-tile.is-locked{background:var(--pe-tint);border:1px dashed var(--pe-line);box-shadow:none;color:var(--pe-muted)}
+.award-tile:not(.is-locked) .achievement-tile-medal--icon::before{background:linear-gradient(145deg,#f7e8bd,#aa864b)}
+.award-tile:not(.is-locked) .achievement-tile-medal--icon::after{background:var(--pe-tint)}
+.award-tile .settings-row-title{font-size:13px;line-height:1.25}
+.award-tile .settings-row-desc{font-size:11px;color:var(--pe-muted)}
+.expedition-card{gap:12px;min-height:138px;padding:12px}
+.expedition-card .challenge-card-art{border-radius:13px}
+.expedition-card .media-card-title{color:var(--pe-ink);font-size:17px;letter-spacing:-.015em}
+.expedition-card .media-card-meta{font-size:12.5px;color:var(--pe-muted);line-height:1.4}
+.difficulty-label{background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:8px;color:var(--pe-green);font-size:10px;padding:4px 6px}
+.challenge-earned{color:var(--pe-green)}
+.challenge-progress b{font-weight:750;color:var(--pe-green)}
+.challenge-progress .summary-track{height:6px}
+.summit-cinematic{background:linear-gradient(180deg,#17332b,#1c3b2d)}
+.summit-landscape{max-width:530px;transform-origin:77% 30%;animation:pe-summit-camera 3.2s cubic-bezier(.2,.75,.25,1) both}
+@keyframes pe-summit-camera{0%,20%{transform:scale(1)}100%{transform:scale(1.42)}}
+.summit-light-accent{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 70% 38%,#fff0b94d,transparent 39%);animation:pe-summit-light 2.1s ease-out both}
+@keyframes pe-summit-light{0%,25%{opacity:0}55%{opacity:.8}100%{opacity:0}}
+.summit-cinematic-label{top:max(10%,env(safe-area-inset-top));padding:12px 18px;border-radius:18px;background:#132e26a6;text-shadow:none}
+.summit-cinematic-label small{font-size:11px;letter-spacing:.14em}
+.summit-cinematic-label h2{font-size:clamp(29px,8vw,45px)}
+.summit-result-card{background:linear-gradient(145deg,#1d3e2e,#375d44);border:1px solid #c6aa73;box-shadow:0 12px 30px #05180b45;border-radius:22px}
+.summit-result-card .summit-medal{width:108px;filter:drop-shadow(0 5px 12px #e7cf8a35);animation:pe-medal-enter 650ms cubic-bezier(.18,.8,.3,1) both}
+@keyframes pe-medal-enter{from{opacity:0;transform:translateY(10px) scale(.84)}to{opacity:1;transform:none}}
+.summit-result-card .summit-pct{font-size:51px;color:#f9efcf}
+.summit-result-card .summit-metrics div{border-radius:11px;background:#ffffff0d;border-color:#ffffff22}
+@media(max-width:350px){
+ .habit-compact-head{grid-template-columns:32px minmax(0,1fr) 44px 44px;gap:5px;padding:9px 7px}
+ .habit-compact-head .today-item-avatar{width:32px;height:32px}
+ .habit-expand strong{font-size:14px}
+ .today-list .today-item{padding:9px;gap:7px}
+ .today-list .today-item-avatar{width:34px;height:34px}
+ .today-item-input{width:53px}
+ .smart-card{padding:11px}
+ .smart-period-summary{padding:10px}
+ .smart-value span{font-size:12px}
+ .smart-actions .btn{font-size:12px}
+ .progress-view .progress-calendar{padding:13px 5px 10px}
+ .progress-calendar .calendar-grid{gap:2px}
+ .progress-calendar .calendar-day{font-size:12px}
+ .calendar-deadline{font-size:7px}
+ .premium-cal-key{gap:6px}
+ .premium-cal-key span{font-size:10px}
+ .summit-collection{padding:11px}
+ .collection-grid{gap:6px}
+}
+@media(hover:hover) and (pointer:fine){
+ :where(.view,.modal-sheet) :is(.btn:not(:disabled),.smart-icon-button,.media-card-icon-btn,.collection-medal,.challenge-card,.day-report):hover{border-color:var(--pe-ring);box-shadow:var(--pe-raised)}
+ .progress-calendar .calendar-day:not(.is-selected):hover{background:var(--pe-tint);border-color:var(--pe-ring-light)}
+}
+@media(prefers-reduced-motion:no-preference){
+ :where(.view,.modal-sheet) :is(.btn,.smart-icon-button,.media-card-icon-btn,.today-check,.unit-picker-item,.collection-medal,.day-report){transition:transform 160ms var(--motion-snappy),background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease}
+ :where(.view,.modal-sheet) :is(.btn,.smart-icon-button,.today-check,.collection-medal,.day-report):active:not(:disabled){transform:scale(.96)}
+ .progress-calendar .calendar-day{transition:transform 160ms ease,background-color 180ms ease,border-color 180ms ease,outline-color 180ms ease}
+}
+@media(prefers-reduced-motion:reduce){
+ .summit-landscape,.summit-light-accent,.summit-result-card .summit-medal,.modal-backdrop.is-closing,.modal-backdrop.is-closing .modal-sheet{animation:none!important}
+}
+.premium-day-overview{display:flex;align-items:center;gap:12px;padding:12px;background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:15px;margin:10px 0 14px;color:var(--pe-ink)}
+.premium-day-overview strong{display:block;font:700 20px/1.15 var(--font-display)}
+.premium-day-overview small{display:block;font-size:12px;color:var(--pe-muted);margin-top:4px}
+.premium-day-donut,.premium-day-symbol{display:grid;place-items:center;position:relative;width:62px;height:62px;flex:none;border-radius:50%;background:var(--pe-paper);color:var(--pe-green)}
+.premium-day-donut b{font-size:13px;z-index:1;font-variant-numeric:tabular-nums}
+.premium-day-donut .calendar-day-ring-track{stroke:var(--pe-line);stroke-width:1.8}
+.premium-day-donut .calendar-day-ring-progress{stroke:var(--pe-green);stroke-width:2.3;stroke-linecap:butt;animation:none}
+.premium-day-symbol svg{width:25px;height:25px}
+.challenge-deadline{display:block;color:var(--pe-muted);font-size:10.5px;font-weight:600;margin-top:3px}
+.collection-records{margin-top:15px;padding:11px;background:var(--pe-tint);border:1px solid var(--pe-border);border-radius:14px}
+.collection-records h4{margin:0 0 6px;font-size:17px;color:var(--pe-ink)}
+.collection-records>div{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;color:var(--pe-muted);font-size:12px}
+.collection-records>div+div{border-top:1px solid var(--pe-border)}
+.collection-records strong{color:var(--pe-green);white-space:nowrap;font-size:14px}
+.progress-calendar .calendar-day.is-selected{outline:none;box-shadow:0 0 0 2px var(--pe-green)}
+.progress-calendar .calendar-day.is-selected:focus-visible{outline:2px solid var(--pe-green);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.progress-calendar .calendar-day{transition:transform 160ms ease,background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease}}

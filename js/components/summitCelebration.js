@@ -4,7 +4,7 @@ import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
 import { todayParts, monthKey, todayKey } from "../logic/dateUtils.js";
 import { summitResult, recoverPastSummits } from "../logic/summits.js";
-import { buildMountainSvg, setMountainProgress,syncLivingWorld } from "../mountainSvg.js";
+import { buildImmersiveMountainSvg, setMountainProgress,syncLivingWorld } from "../mountainSvg.js";
 import { summitCardHtml, saveSummitImage } from "./summitCard.js";
 let active=false;
 
@@ -31,9 +31,9 @@ function showCelebration(record){
  active=true;
  const app=document.getElementById("app");if(app)app.inert=true;syncLivingWorld();
  const previousFocus=document.activeElement;
- const mountain=buildMountainSvg(.94).replace(/(id="|href="#|url\(#)([\w-]+)/g,"$1summit-scene-$2");
+ const mountain=buildImmersiveMountainSvg(.94).replace(/(id="|href="#|url\(#)([\w-]+)/g,"$1summit-scene-$2");
  root.innerHTML=`<div class="summit-celebration" role="dialog" aria-modal="true" aria-label="Вершина покорена" tabindex="-1">
-  <div class="summit-cinematic"><div class="summit-landscape">${mountain}</div><div class="summit-confetti">${Array.from({length:22},(_,i)=>`<span class="confetti-piece" style="left:${(i*37)%100}%;animation-delay:${1.1+i%5*.11}s;animation-duration:2.4s;--drift:${i%2?26:-26}px;--rotate-start:${i*33}deg;background:#edcc85"></span>`).join("")}</div><div class="summit-cinematic-label"><small>ВОСХОЖДЕНИЕ ЗАВЕРШЕНО</small><h2>Вершина покорена!</h2></div><button type="button" id="summit-skip" class="btn">Пропустить анимацию</button></div>
+  <div class="summit-cinematic"><div class="summit-landscape">${mountain}</div><div class="summit-light-accent" aria-hidden="true"></div><div class="summit-cinematic-label"><small>ВОСХОЖДЕНИЕ ЗАВЕРШЕНО</small><h2>Вершина покорена!</h2></div><button type="button" id="summit-skip" class="btn">Пропустить анимацию</button></div>
   <div class="summit-results" hidden>${summitCardHtml(record)}<button class="btn btn-primary btn-block" id="summit-save">Сохранить изображение</button><p class="summit-save-status" role="status"></p><button class="btn btn-block" id="summit-celebration-ok">Готово</button></div></div>`;
  const dialog=root.firstElementChild,scene=dialog.querySelector(".summit-cinematic"),results=dialog.querySelector(".summit-results");
  let timer, markerTimer;

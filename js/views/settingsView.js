@@ -10,7 +10,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.4.1 · Immersive Mountain (PWA v66)";
+const APP_VERSION = "3.5 · Premium Experience (PWA v67)";
 
 function updateSettings(patch) {
   const state = loadState();
