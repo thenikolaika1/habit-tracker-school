@@ -1,3 +1,4 @@
+import { natureHeader } from "../components/natureHeader.js";
 import { animateCount } from "../components/animatedCount.js";
 import { achievementIcon, uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
@@ -39,9 +40,7 @@ export function renderAchievementsView(container) {
 
   container.innerHTML = `
     <section class="view">
-      <div class="view-header">
-        <h1>Достижения</h1>
-      </div>
+      ${natureHeader("Достижения")}
 
       <div class="award-summary"><div class="award-count"><span class="summary-emblem">${uiIcon("trophy")}</span><div><strong data-count="awards">${earnedAchievements.length+passedChallenges.length}</strong><small>Наград в коллекции</small></div></div><div class="award-breakdown"><div><b>${earnedAchievements.length}</b> Особых</div><div><b>${passedChallenges.length}</b> Испытаний</div></div></div>
       <h3 class="section-heading">Особые достижения</h3>

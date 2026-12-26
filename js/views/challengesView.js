@@ -1,3 +1,4 @@
+import { natureHeader } from "../components/natureHeader.js";
 import { animateCount } from "../components/animatedCount.js";
 import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
@@ -28,12 +29,7 @@ export function renderChallengesView(container) {
 
   container.innerHTML = `
     <section class="view">
-      <div class="view-header">
-        <div class="challenges-title">
-          <h1>Испытания</h1>
-          <p class="mountain-month-subtitle">Испытания за ${monthLabel(t.year, t.month)} · обновляются 1-го числа</p>
-        </div>
-      </div>
+      ${natureHeader("Испытания", `Испытания за ${monthLabel(t.year, t.month)} · обновляются 1-го числа`)}
 
       <div class="expedition-summary"><div class="summary-emblem">${uiIcon("medal")}</div><div><strong data-count="challenges">${active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length} из ${active.length}</strong><small>Испытаний месяца пройдено</small></div><div class="summary-track" aria-hidden="true"><span style="width:${100*active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length/active.length}%"></span></div></div>
       <div class="challenge-list">

@@ -1,3 +1,4 @@
+import { natureHeader } from "../components/natureHeader.js";
 import { uiIcon } from "../uiIcons.js";
 import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
 import { getAppStats } from "../state/derive.js";
@@ -39,11 +40,7 @@ export function renderHabitsView(container) {
 
   container.innerHTML = `
     <section class="view">
-      <div class="view-header">
-        <div class="habits-title">
-          <h1>Привычки</h1>
-        </div>
-      </div>
+      ${natureHeader("Привычки")}
 
       <div class="field habit-search-field">
         ${iconSearch()}

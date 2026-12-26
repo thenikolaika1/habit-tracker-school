@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v58) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v59) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -233,6 +233,20 @@ async function checkTabBar(browser, base) {
                 }) };
             });
             const tag = `${width}px ${theme} inset=${inset} ${route}`;
+            // Same original vegetation composition across the four sections;
+            // Progress remains mountain-only and all text stays in its view.
+            const art = await page.locator(".nature-panorama").count();
+            assert.equal(art, route === "progress" ? 0 : 1, tag + " header composition");
+            if (art) {
+              assert.equal(await page.locator(".nature-panorama").getAttribute("aria-hidden"), "true");
+              assert.equal(await page.locator(".nature-brand").innerText(), "Habit Mountain");
+              assert.ok(await page.locator(".nature-header h1").evaluate(el => {
+                const r = el.getBoundingClientRect(), header = el.closest(".nature-header").getBoundingClientRect();
+                return r.left >= header.left && r.right <= header.right && r.bottom <= header.bottom;
+              }), tag + " readable header bounds");
+            } else {
+              assert.ok(await page.locator(".mountain-svg use[href='#alpine-pine']").count() >= 20, tag + " layered pines");
+            }
             assert.equal(layout.items.length, 5, tag);
             assert.deepEqual(layout.items.map(i => i.textValue), labels, tag);
             assert.equal(layout.items.filter(i => i.current === "page").length, 1, tag);
@@ -397,7 +411,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v59"));
+    assert.ok(initial.names.includes("habit-tracker-school-v60"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -426,7 +440,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v5[1-8]$/);
+    assert.match(previousCache, /^habit-tracker-school-v5[1-9]$/);
     assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -435,9 +449,9 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const reloaded = page.waitForEvent("load");
     await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
     await reloaded;
-    await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(252, 250, 245)");
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(241, 240, 229)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v59"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v60"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
@@ -449,7 +463,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v59, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v60, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();

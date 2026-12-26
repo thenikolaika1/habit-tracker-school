@@ -1,3 +1,4 @@
+import { natureHeader } from "../components/natureHeader.js";
 import { pauseStatus, changeGlobalPause } from "../state/pause.js";
 import { uiIcon } from "../uiIcons.js";
 import { loadState, saveState, migrate, STORAGE_KEY } from "../state/storage.js";
@@ -29,9 +30,7 @@ export function renderSettingsView(container) {
 
   container.innerHTML = `
     <section class="view settings-view">
-      <div class="view-header">
-        <h1>Настройки</h1>
-      </div>
+      ${natureHeader("Настройки")}
 
       <div class="settings-intro"><span class="settings-emblem">${uiIcon("mountain")}</span><div><strong>Habit Mountain</strong><small>Личный трекер · данные на устройстве</small></div></div>
       <h3 class="section-heading">Оформление</h3>
