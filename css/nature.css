@@ -354,3 +354,136 @@
  .tour-habit button[aria-pressed=true] .ui-icon{animation:check-pop 240ms var(--motion-spring)}
 }
 @media(prefers-reduced-motion:reduce){.intel-track b,.intel-content,.tour-body,.collection-medal .summit-medal,.summit-landscape{animation:none!important;transition:none!important}}
+
+/* Immersive Mountain v66 — full-bleed main-screen art, deliberately scoped
+   away from the onboarding, medals, calendar and navigation surfaces. */
+.progress-view .immersive-hero {
+  --hero-unit:min(1vw,4.8px);
+  --im-ink:#142f1b;--im-chip:#39753b;--im-chip-ink:#fffdf1;
+  --im-picker:rgba(244,248,229,.53);--im-picker-border:#83a8a0;
+  --im-stat-bg:rgba(250,249,230,.88);--im-stat-edge:rgba(255,255,249,.92);
+  --im-stat-ink:#142d1c;--im-stat-icon:#234e2a;--im-divider:#8fa27d9c;
+  position:relative;isolation:isolate;display:flex;flex-direction:column;
+  margin:calc(-23px - env(safe-area-inset-top)) calc(-1 * clamp(14px,4.6vw,22px)) 8px;
+  padding:calc(8px + env(safe-area-inset-top)) clamp(14px,4.6vw,22px) 0;
+  min-height:calc(var(--hero-unit) * 105 + env(safe-area-inset-top));
+  border:0;border-radius:0;box-shadow:none;overflow:visible;background:var(--color-bg);
+  color:var(--im-ink);
+}
+.immersive-hero>.immersive-mountain {
+  position:absolute;z-index:-1;inset:0 auto auto 0;width:100%;height:auto;pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 0 78%,transparent 100%);mask-image:linear-gradient(#000 0 78%,transparent 100%);
+}
+.immersive-hero .ridge-top {margin:0;min-height:44px;gap:7px}
+.immersive-hero .ridge-top b {
+  color:var(--im-ink);font:750 clamp(12px,calc(var(--hero-unit) * 3.85),18px)/1.1 var(--font-sans);
+  letter-spacing:-.04em;white-space:nowrap;gap:4px;
+}
+.immersive-hero .ridge-top b svg {width:clamp(22px,calc(var(--hero-unit) * 7),34px);color:inherit;flex:none}
+.immersive-hero .ridge-top .date-picker-trigger {
+  min-height:44px;max-width:53%;border:1.5px solid var(--im-picker-border);border-radius:999px;
+  font-size:clamp(11px,calc(var(--hero-unit) * 3.13),15px);font-weight:700;
+  color:var(--im-ink);background:var(--im-picker);padding:4px 10px;gap:5px;
+}
+.immersive-hero .ridge-top .date-picker-trigger svg {color:inherit;width:13px}
+.immersive-copy {margin-top:calc(var(--hero-unit) * 3.1);width:100%;text-align:left}
+.immersive-greeting {
+  color:var(--im-ink);font:500 clamp(22px,calc(var(--hero-unit) * 5.9),31px)/1.12 var(--font-display);
+  letter-spacing:-.035em;margin:0;max-width:71%;text-wrap:balance;
+}
+.immersive-progress {margin-top:calc(var(--hero-unit) * 4.6);color:var(--im-ink);width:max-content;max-width:75%;text-align:left}
+.immersive-progress strong {
+  display:block;font:700 clamp(48px,calc(var(--hero-unit) * 16.1),83px)/.94 var(--font-display);
+  letter-spacing:-.07em;font-variant-numeric:tabular-nums;
+}
+.immersive-progress span {
+  display:block;margin-top:4px;font:600 italic clamp(16px,calc(var(--hero-unit) * 4.2),23px)/1.15 var(--font-display);
+  letter-spacing:-.035em;
+}
+.immersive-status {display:flex;align-items:center;gap:6px;margin-top:calc(var(--hero-unit) * 2.4);max-width:82%;font:600 clamp(10px,calc(var(--hero-unit) * 2.75),13px)/1.25 var(--font-sans)}
+.immersive-hero .world-caption {
+  margin:0;display:block;flex:0 1 auto;padding:6px 9px;background:var(--im-chip);
+  color:var(--im-chip-ink);border-radius:999px;font:650 clamp(10px,calc(var(--hero-unit) * 2.65),13px)/1.16 var(--font-sans);
+  border:1px solid #ffffff24;text-align:center;
+}
+.immersive-separator{flex:none;font-size:12px}
+#immersive-days {min-width:0}
+.progress-view .immersive-hero .stats-row {
+  margin:auto 0 9px;padding:clamp(8px,calc(var(--hero-unit)*2.5),12px) 3px;
+  min-height:calc(var(--hero-unit)*18.8);
+  background:linear-gradient(150deg,var(--im-stat-bg),var(--im-stat-bg));color:var(--im-stat-ink);
+  border:1.5px solid var(--im-stat-edge);border-radius:clamp(15px,calc(var(--hero-unit)*5),26px);
+  box-shadow:0 7px 18px #163e261c,inset 0 1px 0 var(--im-stat-edge);
+}
+.immersive-hero .stat-pill {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0 4px}
+.immersive-hero .stat-pill+.stat-pill {border-color:var(--im-divider)}
+.immersive-hero .immersive-stat-icon{display:block;width:clamp(19px,calc(var(--hero-unit)*4.9),26px);height:clamp(19px,calc(var(--hero-unit)*4.9),26px);color:var(--im-stat-icon);stroke-width:2}
+.progress-view .immersive-hero .stat-value {font:700 clamp(23px,calc(var(--hero-unit)*5.8),32px)/1 var(--font-display);letter-spacing:-.04em;color:inherit}
+.progress-view .immersive-hero .stat-label {margin-top:0;font:600 clamp(11px,calc(var(--hero-unit)*2.8),14px)/1.10 var(--font-display);color:inherit;text-wrap:balance}
+.progress-view .immersive-hero+.section-line {padding-top:2px}
+.progress-view .immersive-hero+.section-line .section-heading {font:700 clamp(25px,6.7vw,33px)/1.16 var(--font-display)}
+.progress-view .immersive-hero+.section-line #today-count {color:var(--color-text);font-size:15px}
+.progress-view #today-section .today-item {border-radius:17px;padding:11px 12px;min-height:62px}
+.progress-view #today-section .today-item-name {font-family:var(--font-display);font-size:18px}
+.progress-view #today-section .today-check {border-radius:50%}
+
+/* The sunny cream-to-blue sky and green alpine folds echo the approved
+   design. Time of day changes the atmosphere; UI theme controls contrast
+   and the paper surface. All variants are original SVG geometry. */
+.immersive-mountain {
+  --world-sky-top:#acd3dc;--world-sky-middle:#f7f3dd;--world-sky-end:#eef2d8;--world-light:#fff0b8;--world-cloud:#fffdf1;--mist-color:#e0ecdb;
+  --far-high:#a4c3b8;--far-low:#ccd7b8;--far-ridge:#abc6b5;--mid-ridge:#82a98f;
+  --face-high:#afcd9d;--face-mid:#6fa372;--face-deep:#347256;--shade-high:#7ea88e;--shade-low:#245a43;
+  --facet-light:#d1dfac;--facet-dark:#316b53;--meadow-high:#b5cd88;--meadow-low:#6e9f68;--valley-line:#5c966e;
+  --near-high:#7ea768;--near-low:#47794f;--near-bank:#4a8155;--far-tree:#538860;--middle-tree:#377655;--near-tree:#164d32;--tree-light:#a3c281;--tree-trunk:#355837;
+  --im-water:#a2cfc4;--route-bed:#fff3b4;--route-base:#f9edb5;--trail-glow:#fff4a1;--trail-core:#fff9cd;--trail-edge:#f4de77;
+  --marker-core:#ffffef;--marker-ring:#83b73e;--flag:#39783b;--flag-pole:#1b452c;
+}
+.immersive-mountain[data-period="morning"] {
+  --world-sky-top:#bdd5de;--world-sky-middle:#fff1d4;--world-sky-end:#e9eccf;--world-light:#ffdfae;--world-cloud:#fff5e0;--mist-color:#e5eacc;
+  --far-high:#bec6b2;--far-low:#d6d9b7;--far-ridge:#b1c1a6;--mid-ridge:#8eaa84;
+  --face-high:#c5daa5;--face-mid:#84a970;--face-deep:#497954;--shade-high:#98b392;--shade-low:#37654b;
+}
+.immersive-mountain[data-period="evening"] {
+  --world-sky-top:#b7d3db;--world-sky-middle:#fff1d6;--world-sky-end:#f0efd0;--world-light:#fff1be;--world-cloud:#fff8e9;--mist-color:#e6e5cb;
+  --far-high:#a7c2b4;--far-low:#d0d4b3;--far-ridge:#adc5b2;--mid-ridge:#8eae91;
+  --face-high:#b6cc96;--face-mid:#72a572;--face-deep:#3b7455;--shade-high:#84ac8d;--shade-low:#2d6249;
+  --im-water:#b9d6ca;--meadow-high:#c0d58b;--meadow-low:#79a96b;
+}
+.immersive-mountain[data-period="night"] {
+  --world-sky-top:#173447;--world-sky-middle:#3e635f;--world-sky-end:#6b8f76;--world-light:#f0ecd0;--world-cloud:#a6bfc2;--mist-color:#99c2b2;
+  --far-high:#4a716f;--far-low:#739482;--far-ridge:#567e72;--mid-ridge:#426e60;
+  --face-high:#779e83;--face-mid:#4c8068;--face-deep:#2a594e;--shade-high:#547c70;--shade-low:#214c43;
+  --facet-light:#a5c2a0;--facet-dark:#285b4b;--meadow-high:#719b75;--meadow-low:#4d7d60;--valley-line:#3d735c;--near-high:#4f7d58;--near-low:#234e40;--near-bank:#224c3d;
+  --near-tree:#163e32;--middle-tree:#265b46;--far-tree:#3f715b;--im-water:#76aca6;--flag:#9ebf73;--flag-pole:#ecf6d8;
+}
+.progress-view .immersive-hero[data-period="night"] {
+  --im-ink:#fff9e7;--im-picker:#284e55b8;--im-picker-border:#94b6ab;--im-chip:#456c49;
+}
+:root[data-theme="dark"] .progress-view .immersive-hero {
+  --im-ink:#faf5e4;--im-picker:#25453fbd;--im-picker-border:#7a9b88;--im-chip:#3e6c43;
+  --im-stat-bg:#213c2de2;--im-stat-edge:#aac5a267;--im-stat-ink:#f6f4e6;--im-stat-icon:#bfdda0;--im-divider:#8aab8366;
+}
+:root[data-theme="dark"] .immersive-mountain[data-period="day"] {--world-sky-top:#315c69;--world-sky-middle:#50776c;--world-sky-end:#7f9b79;--world-cloud:#bccfc3;--world-light:#f9e5a9}
+:root[data-theme="dark"] .immersive-mountain[data-period="morning"] {--world-sky-top:#344b61;--world-sky-middle:#746e63;--world-sky-end:#8c8e6e;--world-cloud:#dbcfb4;--world-light:#fedba7}
+:root[data-theme="dark"] .immersive-mountain[data-period="evening"] {--world-sky-top:#344758;--world-sky-middle:#776e59;--world-sky-end:#879076;--world-cloud:#dccab3;--world-light:#ffe0a8}
+:root[data-theme="dark"] .immersive-mountain:not([data-period="night"]) {--far-high:#638c85;--far-low:#8aa791;--far-ridge:#74998b;--mid-ridge:#587c65;--face-high:#90b58d;--face-mid:#5f936a;--face-deep:#265d47;--meadow-high:#90ae73;--meadow-low:#5f8b5d;--near-high:#58835c;--near-low:#285640;--near-bank:#2c5e43}
+.immersive-mountain .world-cloud {opacity:.78}
+.immersive-mountain .cloud-two {opacity:.66}
+.immersive-mountain[data-period="day"] .world-sun {transform:translate(13px,-24px)}
+.immersive-mountain[data-period="evening"] .world-sun {transform:translate(0,0)}
+.immersive-mountain .route-bed {stroke:var(--route-bed);stroke-width:7.5;opacity:.23;filter:blur(1.8px)}
+.immersive-mountain .route-base {stroke:var(--route-base);stroke-width:2.2;opacity:.79}
+.immersive-mountain .trail-halo {stroke:var(--trail-glow);stroke-width:13;opacity:.53;filter:blur(2.8px)}
+.immersive-mountain .trail-edge {stroke:var(--trail-edge);stroke-width:5.6;opacity:.7;filter:blur(.9px)}
+.immersive-mountain .mountain-trail-walked {stroke:var(--trail-core);stroke-width:3}
+.immersive-mountain .marker-ring {stroke:#fffdef;fill:var(--marker-ring)}
+.immersive-mountain .marker-core {fill:var(--marker-core)}
+@media(max-width:350px) {
+ .immersive-hero .ridge-top b {gap:2px}
+ .immersive-hero .ridge-top .date-picker-trigger {padding-inline:6px;gap:3px}
+ .immersive-copy {margin-top:8px}
+ .immersive-progress {margin-top:calc(var(--hero-unit)*3.7)}
+ .immersive-status {gap:4px;max-width:88%}
+ .immersive-hero .world-caption {padding:5px 6px}
+}

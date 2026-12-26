@@ -1,4 +1,4 @@
-/* Living Mountain 2.0: geometry, both themes, four periods, responsive
+/* Immersive Mountain v66: geometry, both themes, four periods, responsive
  * layout and motion/lifecycle. Optional before/after screenshots and GIF frames.
  * BEFORE_ROOT=/path/to/v64 SCREENSHOT_DIR=/tmp/shots GIF_FRAMES=/tmp/frames
  * CHROMIUM_PATH=/path/to/chromium node scripts/check-living-world-browser.cjs
@@ -17,7 +17,7 @@ const server=createServer(async(req,res)=>{
 });
 const fixture={schemaVersion:7,habits:[{id:"read",name:"Чтение",type:"boolean",createdAt:"2026-12-01T12:00:00Z",icon:"📚",color:"#39733e"}],entries:{read:Object.fromEntries(Array.from({length:20},(_,i)=>["2026-12-"+String(i+1).padStart(2,"0"),true]))},meta:{firstAscentStart:"2026-12-01",onboardingCompleted:true,settings:{theme:"light"}}};
 const values=[0,.1,.25,.5,.75,.99,1];
-const periods=[[6,"morning"],[12,"day"],[18,"evening"],[23,"night"]];
+const periods=[[6,"morning","Доброе утро!"],[12,"day","Добрый день!"],[18,"evening","Добрый вечер!"],[23,"night","Доброй ночи!"]];
 async function setup(browser,base,theme,width=390,reduce="reduce"){
  const context=await browser.newContext({viewport:{width,height:width>=768?900:844},deviceScaleFactor:2,isMobile:width<768,hasTouch:width<768,timezoneId:"UTC",reducedMotion:reduce,serviceWorkers:"block"});
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -34,14 +34,15 @@ async function setProgress(page,v){
  await page.evaluate(async v=>{const m=await import("./js/mountainSvg.js");m.setMountainProgress(document.querySelector(".living-world"),v);document.querySelector("#stat-progress-pct").textContent=(v===1?100:Math.min(99,Math.round(v*100)))+"%";m.syncLivingWorld()},v);
 }
 async function geometry(page,v){
- const r=await page.evaluate(v=>{
+ const r=await page.evaluate(async v=>{
+  await new Promise(r=>requestAnimationFrame(r));
   const svg=document.querySelector(".living-world"),path=svg.querySelector(".mountain-trail-walked"),marker=svg.querySelector(".route-marker");
   const p=path.getPointAtLength(path.getTotalLength()*v),m=marker.transform.baseVal.getItem(0).matrix;
   const box=svg.getBoundingClientRect(),dot=marker.querySelector(".marker-ring").getBoundingClientRect(),flag=svg.querySelector(".summit-flag .ridge-flag").getBoundingClientRect();
   const contains=r=>r.left>=box.left-.5&&r.right<=box.right+.5&&r.top>=box.top-.5&&r.bottom<=box.bottom+.5;
-  return {error:Math.hypot(p.x-m.e,p.y-m.f),layers:[...svg.querySelectorAll(".mountain-trail-walked,.trail-halo,.trail-edge")].map(e=>parseFloat(e.getAttribute("stroke-dasharray"))),safe:contains(dot)&&contains(flag),stage:svg.dataset.stage,overflow:document.documentElement.scrollWidth>innerWidth};
+  return {error:Math.hypot(p.x-m.e,p.y-m.f),layers:[...svg.querySelectorAll(".mountain-trail-walked,.trail-halo,.trail-edge")].map(e=>parseFloat(e.getAttribute("stroke-dasharray"))),safe:contains(dot)&&contains(flag),bounds:{svg:box.toJSON(),dot:dot.toJSON(),flag:flag.toJSON()},stage:svg.dataset.stage,overflow:document.documentElement.scrollWidth>innerWidth};
  },v);
- assert.ok(r.error<.015,JSON.stringify(r));assert.deepEqual(r.layers,[v,v,v]);assert.equal(r.stage,String(Math.floor(v*4)));assert.equal(r.safe,true);assert.equal(r.overflow,false);
+ assert.ok(r.error<.015,JSON.stringify(r));assert.deepEqual(r.layers,[v,v,v]);assert.equal(r.stage,String(Math.floor(v*4)));assert.equal(r.safe,true,JSON.stringify(r));assert.equal(r.overflow,false,JSON.stringify(r));
 }
 (async()=>{
  await new Promise(r=>server.listen(0,"127.0.0.1",r));const base="http://127.0.0.1:"+server.address().port;
@@ -51,14 +52,19 @@ async function geometry(page,v){
   for(const theme of ["light","dark"]){
    const {page,context,errors}=await setup(browser,base+"/after/",theme);
    await screenshot(page,"after-"+theme);await screenshot(page,"after-"+theme+"-full",true);
+   assert.equal(await page.locator(".immersive-hero .route-marker").count(),1);
+   assert.equal(await page.locator(".immersive-hero .marker-core").count(),1);
+   assert.equal(await page.locator(".immersive-hero .mountain-progress-caption").count(),0);
+   assert.equal(await page.locator("#immersive-days").textContent(),"До вершины — 5 дней");
    const sky=new Set();
-   for(const [hour,period] of periods){
+   for(const [hour,period,greeting] of periods){
     await page.clock.setFixedTime(new Date("2026-12-26T"+String(hour).padStart(2,"0")+":00:00Z"));
     await page.evaluate(async()=> (await import("./js/mountainSvg.js")).syncLivingWorld());
     assert.equal(await page.locator(".living-world").getAttribute("data-period"),period);assert.equal(await page.getAttribute("html","data-theme"),theme);
+    assert.equal(await page.locator(".immersive-greeting").textContent(),greeting);
     sky.add(await page.locator(".living-world").evaluate(e=>getComputedStyle(e).getPropertyValue("--world-sky-top")));
     for(const selector of [".world-cloud",".marker-pulse",".ridge-flag"])assert.equal(await page.locator(selector).first().evaluate(e=>getComputedStyle(e).animationName),"none");
-    for(const v of values){await setProgress(page,v);await geometry(page,v);if(v===.75||period==="day")await screenshot(page,theme+"-"+period+"-"+Math.round(v*100));}
+    for(const v of values){await setProgress(page,v);await geometry(page,v);assert.equal(await page.locator(".world-caption").textContent(),["Начало пути","Подножие","Середина маршрута","Рядом с вершиной","Вершина покорена"][Math.floor(v*4)]);if(v===.75||period==="day")await screenshot(page,theme+"-"+period+"-"+Math.round(v*100));}
    }
    assert.equal(sky.size,4);assert.equal(await page.locator("#habit-intelligence").count(),0);assert.deepEqual(errors,[]);await context.close();
    console.log("PASS "+theme+" four periods × seven exact progress values, route and reduced motion");
@@ -69,6 +75,10 @@ async function geometry(page,v){
    if(width<768)await page.addStyleTag({content:":root{--tabbar-safe-bottom:34px}"});
    for(const v of [0,.5,1]){await setProgress(page,v);await geometry(page,v);}
    if(width===320||width===768||width===1280){await setProgress(page,.75);await screenshot(page,"layout-"+theme+"-"+width,true);}
+   const fit=await page.evaluate(()=>{
+    const hero=document.querySelector(".immersive-hero"),box=hero.getBoundingClientRect(),copy=hero.querySelector(".immersive-copy").getBoundingClientRect(),stats=hero.querySelector(".stats-row").getBoundingClientRect(),head=hero.querySelector(".ridge-top"),brand=head.querySelector("b").getBoundingClientRect(),picker=head.querySelector("button").getBoundingClientRect();
+    return copy.bottom<=stats.top&&brand.right<=picker.left&&stats.left>=box.left&&stats.right<=box.right&&picker.height>=44&&hero.scrollWidth<=hero.clientWidth+1&&[...hero.querySelectorAll(".stat-label")].every(e=>e.scrollWidth<=e.clientWidth+1);
+   });assert.equal(fit,true,"hero layout: "+theme+" "+width);
    assert.deepEqual(errors,[]);await context.close();console.log("PASS layout "+theme+" "+width+"px");
   }
   const {page,context,errors}=await setup(browser,base+"/after/","light",390,"no-preference");

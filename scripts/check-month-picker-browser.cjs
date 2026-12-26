@@ -48,9 +48,9 @@ async function layout(p,desktop,safe){
    await p.keyboard.press("Escape");await closed(p);assert.equal(await p.locator("#progress-month-picker").evaluate(e=>e===document.activeElement),true);
   }
   await open(p,"#progress-month-picker");await p.locator(".date-picker-arrow[data-dir='-1']").click();await month(p,11);
-  assert.match(await p.locator("#progress-month-picker").innerText(),/Декабрь 2026/);await statistics(p,2026,11);
+  assert.match(await p.locator("#progress-month-picker").innerText(),/Декабрь 2026/);await statistics(p,2026,11);assert.equal(await p.locator("#immersive-days").innerText(),"Месяц завершён");
   if(desktop){await open(p,"#progress-month-picker");await p.keyboard.press("ArrowLeft");await p.keyboard.press("Enter");await closed(p);await statistics(p,2026,10);await open(p,"#progress-month-picker");await month(p,11);}
-  await p.locator(".progress-month-nav-btn[data-dir='next']").click();assert.match(await p.locator("#progress-month-picker").innerText(),/Январь 2027/);await statistics(p,2027,0);
+  await p.locator(".progress-month-nav-btn[data-dir='next']").click();assert.match(await p.locator("#progress-month-picker").innerText(),/Январь 2027/);await statistics(p,2027,0);assert.equal(await p.locator("#immersive-days").innerText(),"До вершины — 29 дней");
   await open(p,"#progress-calendar-picker");await p.locator(".date-picker-year-title").click();await year(p,2026);await month(p,11);await statistics(p,2026,11);
   await open(p,"#progress-calendar-picker");await p.locator(".date-picker-now").click();await closed(p);await statistics(p,2027,0);
   await open(p,"#progress-month-picker");await p.mouse.click(5,5);await closed(p);

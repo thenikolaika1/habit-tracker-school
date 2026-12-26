@@ -114,10 +114,110 @@ export function buildMountainSvg(progress) {
   </svg>`;
 }
 
+
+// Immersive Mountain is only mounted on the main screen. The original
+// illustration above remains the onboarding and summit-ceremony artwork.
+// Coordinates correspond to the approved portrait composition, not to
+// progress. Only setMountainProgress determines the location of the marker.
+const immersiveRoute="M105 306 C127 292 154 290 183 283 C214 275 244 275 229 263 C217 254 206 252 226 240 C246 228 295 222 313 207 C333 190 282 189 284 177 C286 165 336 166 332 153 C328 142 290 147 294 134 C297 126 320 128 311 119";
+const imMassif="M0 294 C52 282 90 268 124 251 C152 238 181 214 204 188 C220 171 231 164 246 147 L253 151 C263 134 273 145 284 132 L297 121 Q307 111 314 120 L338 140 Q345 132 351 144 L362 159 Q371 157 379 174 L400 187 V410 H0Z";
+function imForest(points,count,min,max,seed=1){
+  // Stable spaced tree silhouettes, not random DOM mutations on render.
+  const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  let nodes="";
+  for(let i=0;i<count;i++){
+    const t=i/(count-1)*(points.length-1),j=Math.min(points.length-2,Math.floor(t)),f=t-j;
+    const x=points[j][0]+(points[j+1][0]-points[j][0])*f+(random()-.5)*3;
+    const y=points[j][1]+(points[j+1][1]-points[j][1])*f+(random()-.5)*4;
+    const s=min+(max-min)*random();
+    nodes+=`<use href="#${i%4===1?"im-fir":"im-pine"}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s*(.87+random()*.26)).toFixed(2)} ${s.toFixed(2)})"/>`;
+  }
+  return nodes;
+}
+export function buildImmersiveMountainSvg(progress){
+ const value=Math.min(1,Math.max(0,Number.isFinite(progress)?progress:0));
+ return `<svg class="mountain-svg living-world immersive-mountain" data-period="${worldPeriod()}" data-stage="${worldStage(value)}" viewBox="0 0 400 410" role="img" aria-label="Гора прогресса">
+ <defs>
+   <linearGradient id="im-sky" x1="1" y1="0" x2=".12" y2="1"><stop class="sky-top"/><stop offset=".46" class="sky-middle"/><stop offset="1" class="sky-horizon"/></linearGradient>
+   <radialGradient id="im-sun"><stop stop-color="var(--world-light)" stop-opacity=".77"/><stop offset=".35" stop-color="var(--world-light)" stop-opacity=".50"/><stop offset="1" stop-color="var(--world-light)" stop-opacity="0"/></radialGradient>
+   <linearGradient id="im-far" x2=".12" y2="1"><stop class="far-top"/><stop offset="1" class="far-low"/></linearGradient>
+   <linearGradient id="im-face" x1=".23" y1=".12" x2=".78" y2=".94"><stop class="face-light"/><stop offset=".5" class="face-mid"/><stop offset="1" class="face-deep"/></linearGradient>
+   <linearGradient id="im-shadow" x2=".65" y2="1"><stop class="shade-top"/><stop offset="1" class="shade-bottom"/></linearGradient>
+   <linearGradient id="im-meadow" x1=".2" y1="0" x2=".75" y2="1"><stop class="meadow-light"/><stop offset="1" class="meadow-dark"/></linearGradient>
+   <linearGradient id="im-near" x2=".28" y2="1"><stop class="near-top"/><stop offset="1" class="near-low"/></linearGradient>
+   <linearGradient id="im-lake" x2=".1" y2="1"><stop stop-color="var(--im-water)"/><stop offset=".56" stop-color="var(--mist-color)"/><stop offset="1" stop-color="var(--im-water)"/></linearGradient>
+   <radialGradient id="im-copy-mist"><stop stop-color="var(--world-sky-middle)" stop-opacity=".78"/><stop offset=".55" stop-color="var(--world-sky-middle)" stop-opacity=".28"/><stop offset="1" stop-color="var(--world-sky-middle)" stop-opacity="0"/></radialGradient>
+   <linearGradient id="im-fade" x2="0" y2="1"><stop stop-color="var(--color-bg)" stop-opacity="0"/><stop offset=".65" stop-color="var(--color-bg)" stop-opacity=".72"/><stop offset="1" stop-color="var(--color-bg)"/></linearGradient>
+   <radialGradient id="im-marker"><stop stop-color="#faffd6" stop-opacity=".95"/><stop offset=".45" stop-color="#d6f68a" stop-opacity=".6"/><stop offset="1" stop-color="#d6f68a" stop-opacity="0"/></radialGradient>
+   <radialGradient id="im-summit"><stop stop-color="#fff2b3" stop-opacity=".68"/><stop offset="1" stop-color="#fff2b3" stop-opacity="0"/></radialGradient>
+   <clipPath id="im-massif"><path d="${imMassif}"/></clipPath>
+   <g id="im-pine">
+     <path d="M0 2V-17" stroke="var(--tree-trunk)" stroke-width="1.3" stroke-linecap="round"/>
+     <path d="M0-35 Q-1-29-5-24 Q-5-22-2-23 Q-5-17-10-14 Q-12-11-6-12 Q-10-6-14-4 Q-15-1-9-2 Q-5-3-2-5 L0 1 Q4-1 7-3 Q13 0 14-4 Q8-6 6-12 Q12-11 10-14 Q5-18 2-23 Q5-22 5-24 Q1-30 0-35Z" fill="currentColor"/>
+     <path d="M0-33 Q-1-27-5-24L-2-23 Q-5-17-10-14L-6-12Q-10-6-14-4Q-9-3-2-5Z" fill="var(--tree-light)" opacity=".15"/>
+   </g>
+   <g id="im-fir"><path d="M0 1V-18" stroke="var(--tree-trunk)" stroke-width="1.1"/><path d="M0-34Q-3-28-5-26Q-7-22-4-22Q-9-17-10-13Q-12-10-8-10Q-12-6-12-2Q-8 0-3-4L0 0 3-4Q8 0 12-2Q12-6 8-10Q12-10 10-13Q9-17 4-22Q7-22 5-26Q3-28 0-34Z" fill="currentColor"/></g>
+ </defs>
+ <rect width="400" height="410" fill="url(#im-sky)"/>
+ <g class="world-sun"><circle cx="292" cy="101" r="62" fill="url(#im-sun)"/><circle cx="292" cy="101" r="19" fill="var(--world-light)" stroke="#fff8d9" stroke-opacity=".5" stroke-width="1.3"/></g>
+ <g class="world-night"><g fill="#f5f3d2" opacity=".86">${[[216,36,.6],[248,48,.8],[277,30,.65],[350,22,.9],[369,83,.8],[321,53,.65],[388,46,.6],[203,83,.55],[273,69,.8],[340,107,.6]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g><circle cx="292" cy="101" r="51" fill="url(#im-sun)" opacity=".55"/><path d="M300 83a19 19 0 1 0 12 27 18 18 0 0 1-12-27Z" fill="#f1efd2"/></g>
+ <!-- Billowing ivory clouds and a pair of birds, high above the trail. -->
+ <g class="world-cloud cloud-one" fill="var(--world-cloud)"><path d="M160 151Q172 147 181 147Q190 138 198 142Q201 130 216 128Q230 127 233 141Q244 136 250 149Q266 152 261 152Z"/><path d="M258 117q12-6 21 0ZM235 136q13-6 20 0Z"/></g>
+ <g class="world-cloud cloud-two" fill="var(--world-cloud)"><path d="M346 107Q356 102 366 102Q370 86 384 92Q388 79 400 78V111Z"/><path d="M354 139Q364 133 372 137Q378 128 387 133Q394 136 395 139Z"/><path d="M335 76q12-6 23 0Z"/></g>
+ <g fill="var(--far-tree)" opacity=".9" class="im-birds"><path d="M224 76Q230 73 236 79Q242 73 248 76Q241 77 237 81Q235 82 233 80Q230 77 224 76Z"/><path d="M218 99Q223 96 227 101Q231 97 236 99Q231 99 228 103Q227 104 226 103Q223 100 218 99Z"/></g>
+ <!-- Low, overlapping blue-green ridgelines on the left keep the copy clear. -->
+ <path d="M0 222Q24 215 53 222T105 208Q133 195 163 185Q171 175 181 180L200 191Q213 177 229 169Q239 163 247 171L278 186Q308 167 334 184L380 165Q393 159 400 166V410H0Z" fill="url(#im-far)" opacity=".67"/>
+ <path class="far-ridge" opacity=".66" d="M0 231Q37 237 66 229T114 221Q143 215 166 208Q190 202 212 184Q222 181 244 190L283 199 329 186 400 190V410H0Z"/>
+ <path class="middle-ridge" opacity=".67" d="M0 252Q29 259 51 248T81 240Q98 243 110 239Q134 230 146 228T173 231L199 222 219 212 249 222 281 213 400 235V410H0Z"/>
+ <path d="${imMassif}" fill="url(#im-face)"/>
+ <g clip-path="url(#im-massif)">
+   <!-- Folded rock and meadow faces, each in the same atmospheric palette. -->
+   <path d="M311 118 Q291 143 281 161L253 181 238 209 201 235 167 251 111 271 63 289 0 310V410H160L201 300 230 277 246 230 282 204 306 169 316 144Z" fill="url(#im-meadow)" opacity=".8"/>
+   <path d="M312 119 L338 140 351 144 362 159 379 174 400 187V282L354 265 329 231 314 210 293 188 285 167 305 150Z" fill="url(#im-shadow)" opacity=".92"/>
+   <path class="light-facet" opacity=".69" d="M309 119L299 127 285 149 274 168 287 158 295 145 306 140 313 128Z M318 125L339 144 352 162 342 160 328 145 319 142Z"/>
+   <path class="deep-facet" opacity=".55" d="M314 130L329 150 347 165 358 182 380 197 397 202 362 193 335 174 322 148Z M286 150L272 172 252 187 263 167Z"/>
+   <path fill="url(#im-meadow)" d="M190 229Q234 199 261 181T300 169Q323 170 343 190L362 205Q331 194 305 192T252 211Q220 222 190 229Z" opacity=".95"/>
+   <path fill="url(#im-shadow)" d="M135 272Q189 247 215 219Q236 195 261 203T310 213Q338 218 359 233L400 259V410H180Z"/>
+   <g style="color:var(--far-tree)" opacity=".86">${imForest([[152,254],[194,238],[223,208],[237,203]],15,.20,.46,36)}${imForest([[267,174],[283,166],[295,163]],8,.16,.34,5)}${imForest([[320,216],[350,229],[382,248],[400,255]],18,.24,.50,47)}</g>
+   <path fill="url(#im-meadow)" d="M0 277Q62 273 113 263T209 239Q240 230 264 236T327 264Q366 287 400 275V410H0Z"/>
+   <path class="valley-line" opacity=".66" d="M0 295Q52 280 92 281T170 260Q212 247 244 254T308 284Q357 303 400 291V410H0Z"/>
+   <g style="color:var(--far-tree)" opacity=".9">${imForest([[70,285],[124,275],[161,264],[212,251]],22,.19,.48,43)}${imForest([[271,259],[304,269],[337,280],[369,284]],18,.23,.53,876)}</g>
+ </g>
+ <!-- Hills flow into a glacial lake; staggered treelines extend to the edges. -->
+ <path fill="url(#im-meadow)" d="M0 271Q31 278 65 285T132 291Q185 282 217 270T270 272Q293 284 329 270Q367 260 400 271V410H0Z"/>
+ <path class="valley-line" opacity=".75" d="M0 294Q49 280 82 293Q133 307 171 281T237 280Q271 291 317 283T400 298V410H0Z"/>
+ <g style="color:var(--middle-tree)" opacity=".8">${imForest([[6,297],[64,291],[105,300]],15,.25,.52,56)}${imForest([[129,295],[178,282],[213,279],[240,285]],17,.2,.45,849)}${imForest([[305,284],[350,275],[398,279]],17,.28,.61,131)}</g>
+ <path d="M77 302Q105 290 150 304Q180 309 201 302Q217 297 232 304L253 321Q196 332 150 324T77 310Z" fill="url(#im-lake)"/>
+ <path d="M100 306Q134 303 156 306M148 314Q187 312 209 314M167 319Q192 318 218 320" fill="none" stroke="var(--mist-color)" stroke-width="1.15" opacity=".83" stroke-linecap="round"/>
+ <path fill="url(#im-meadow)" d="M0 302Q29 294 64 313Q99 333 145 329Q193 325 227 307T300 274Q346 253 400 278V410H0Z"/>
+ <g style="color:var(--middle-tree)">${imForest([[196,329],[233,315],[266,304],[297,288],[332,281],[365,280],[400,294]],32,.29,.65,52)}</g>
+ <path fill="url(#im-near)" d="M0 317Q31 321 65 337T136 352Q185 339 222 329Q259 317 293 303T355 284Q385 282 400 291V410H0Z"/>
+ <g style="color:var(--near-tree)">${imForest([[7,307],[35,308],[66,329]],11,.34,.92,41)}${imForest([[98,337],[141,343],[180,350]],11,.28,.61,13)}${imForest([[247,341],[293,323],[342,314],[393,305]],20,.38,.95,52)}<use href="#im-pine" transform="translate(15 309) scale(1.7)"/><use href="#im-pine" transform="translate(386 312) scale(1.65)"/><use href="#im-pine" transform="translate(35 314) scale(1.08)"/></g>
+ <path fill="url(#im-meadow)" d="M0 303Q30 295 57 316Q90 341 142 349T223 356Q274 344 312 337T400 309V410H0Z"/>
+ <path class="near-bank" opacity=".67" d="M0 328Q35 334 71 353Q116 373 165 363T250 350Q299 358 342 337L400 321V410H0Z"/>
+ <g fill="var(--near-tree)" opacity=".73"><path d="M8 347Q9 334 1 320Q13 324 14 337Q14 318 25 310Q26 325 17 337Q25 326 35 329Q27 340 15 343L15 353Z"/><path d="M389 350Q390 339 397 325Q385 328 383 339Q384 323 376 317Q371 331 381 343Q373 336 364 337Q369 347 382 350L381 355Z"/></g>
+ <!-- A light atmospheric veil protects the left-hand status copy without a card. -->
+ <ellipse cx="100" cy="202" rx="170" ry="63" fill="url(#im-copy-mist)" opacity=".82"/>
+ <!-- Same path for every stroke, and one continuous marker, exactly at p*length. -->
+ <path class="route-bed" d="${immersiveRoute}"/><path class="route-base" d="${immersiveRoute}"/>
+ <path class="trail-halo" pathLength="1" d="${immersiveRoute}" stroke-dasharray="${value} 1"/>
+ <path class="trail-edge" pathLength="1" d="${immersiveRoute}" stroke-dasharray="${value} 1"/>
+ <path class="mountain-trail-walked" pathLength="1" d="${immersiveRoute}" stroke-dasharray="${value} 1"/>
+ <g class="summit-flag"><circle class="summit-flash" cx="311" cy="119" r="24" fill="url(#im-summit)" opacity="0"/><path class="flag-pole" d="M311 119V98" stroke-width="1.25" stroke-linecap="round"/><path class="ridge-flag" d="M312 100Q319 97 324 100T335 101L331 106 335 109Q327 111 324 108T312 108Z"/><circle class="flag-tip" cx="311" cy="98" r="1.1"/></g>
+ <g class="route-marker"><circle class="marker-gain" r="21" fill="url(#im-marker)" opacity="0"/><circle class="marker-pulse" r="13.5" fill="url(#im-marker)"/><circle class="marker-ring" r="7" stroke-width="1.5"/><circle class="marker-core" r="4.3"/></g>
+ <rect y="337" width="400" height="73" fill="url(#im-fade)" pointer-events="none"/>
+ </svg>`;
+}
+
 const motions = new WeakMap();
 export function setMountainProgress(svg, progress, {emphasize=true}={}) {
   progress=Math.min(1,Math.max(0,Number.isFinite(progress)?progress:0));
   svg.dataset.stage=worldStage(progress);
+  // Direct month browsing patches the scene without a global app render.
+  if(svg.classList.contains("immersive-mountain")){
+    const stage=svg.parentElement?.querySelector(".world-caption");
+    if(stage)stage.textContent=ASCENT_STAGES[Number(svg.dataset.stage)];
+  }
   svg.setAttribute("aria-label",`Гора прогресса: ${progress===1?100:Math.min(99,Math.round(progress*100))}%`);
   const path=svg.querySelector(".mountain-trail-walked"),marker=svg.querySelector(".route-marker");
   const previous=motions.get(svg);
@@ -179,5 +279,10 @@ export function syncLivingWorld() {
   current.classList.toggle("world-moving", moving);
   if(!moving){const motion=motions.get(current);if(motion?.frame)motion.finish();motion?.gain?.cancel();motion?.flash?.cancel();}
   const caption = current.parentElement.querySelector(".world-caption");
-  if (caption) caption.textContent = PERIOD_LABELS[period] + " · " + ASCENT_STAGES[Number(current.dataset.stage)];
+  if (current.classList.contains("immersive-mountain")) {
+    current.parentElement.dataset.period=period;
+    const greeting=current.parentElement.querySelector(".immersive-greeting");
+    greeting.textContent={morning:"Доброе утро!",day:"Добрый день!",evening:"Добрый вечер!",night:"Доброй ночи!"}[period];
+    if(caption)caption.textContent=ASCENT_STAGES[Number(current.dataset.stage)];
+  } else if (caption) caption.textContent = PERIOD_LABELS[period] + " · " + ASCENT_STAGES[Number(current.dataset.stage)];
 }

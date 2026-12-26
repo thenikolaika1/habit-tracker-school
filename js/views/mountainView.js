@@ -11,9 +11,9 @@ import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
-import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
+import { todayKey, todayParts, daysInMonth, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
 import { getNumericTotal, isDayComplete } from "../logic/completion.js";
-import { buildMountainSvg, setMountainProgress } from "../mountainSvg.js";
+import { buildImmersiveMountainSvg, setMountainProgress } from "../mountainSvg.js";
 import { computeMonthStats } from "../logic/progress.js";
 import { CHALLENGE_POOL } from "../logic/challenges.js";
 import { showToast } from "../components/toast.js";
@@ -116,15 +116,33 @@ export function renderMountainView(container) {
   renderFlexibleSection(container);
 }
 
+function remainingMonthLabel(vm) {
+  if(!isCurrentMonth(vm)) return "Месяц завершён";
+  const days=daysInMonth(vm.year,vm.month)-todayParts().day;
+  if(days===0)return "Последний день месяца";
+  const word=days%10===1&&days%100!==11?"день":days%10>=2&&days%10<=4&&!(days%100>=12&&days%100<=14)?"дня":"дней";
+  return "До вершины — "+days+" "+word;
+}
+function ascentStatIcon(kind) {
+  if(kind==="star"||kind==="flame")return uiIcon(kind,"immersive-stat-icon");
+  return `<svg class="immersive-stat-icon" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M15 29C4 25 1 15 7 5M17 29C28 25 31 15 25 5M11 28l5 2 5-2"/></g><g><path d="M7 8Q1 6 5 1Q10 2 7 8ZM6 13Q0 13 1 7Q6 7 6 13ZM7 19Q0 19 1 13Q7 13 7 19ZM10 25Q3 25 3 19Q9 19 10 25ZM8 13Q14 8 12 5Q7 7 8 13ZM9 19Q14 15 12 11Q8 13 9 19ZM13 25Q17 19 13 17Q10 20 13 25Z"/><path transform="translate(32 0) scale(-1 1)" d="M7 8Q1 6 5 1Q10 2 7 8ZM6 13Q0 13 1 7Q6 7 6 13ZM7 19Q0 19 1 13Q7 13 7 19ZM10 25Q3 25 3 19Q9 19 10 25ZM8 13Q14 8 12 5Q7 7 8 13ZM9 19Q14 15 12 11Q8 13 9 19ZM13 25Q17 19 13 17Q10 20 13 25Z"/></g></svg>`;
+}
+
 function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   const progressPct = viewedData.overallProgress >= 1 ? 100 : Math.min(99,Math.round(viewedData.overallProgress * 100));
 
   container.innerHTML = `
     <section class="view progress-view">
-      <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M1 16Q6 16 15 6Q19 2 22 7L26 11Q29 8 32 11L37 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Habit Mountain</b>${pickerButton("progress-month-picker","Выбрать месяц","month-select")}</header>
-      <div class="view-header"><h1>Мой прогресс</h1></div>
-      <div class="mountain-wrap"><div class="mountain-progress-caption"><strong id="stat-progress-pct">${progressPct}%</strong>пройдено за месяц<small class="world-caption"></small></div>${buildMountainSvg(viewedData.overallProgress)}</div>
-      <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
+      <div class="mountain-wrap immersive-hero">
+        ${buildImmersiveMountainSvg(viewedData.overallProgress)}
+        <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 16Q9 12 15 5Q18 2 21 6L26 11 29 9 36 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Habit Mountain</b>${pickerButton("progress-month-picker","Выбрать месяц","month-select")}</header>
+        <div class="immersive-copy">
+          <h1 class="immersive-greeting"></h1>
+          <div class="immersive-progress"><strong id="stat-progress-pct">${progressPct}%</strong><span>путь к вершине</span></div>
+          <div class="immersive-status"><span class="world-caption"></span><span aria-hidden="true" class="immersive-separator">•</span><span id="immersive-days">${remainingMonthLabel(vm)}</span></div>
+        </div>
+        <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points","laurel"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak","star"],[viewedData.series,"Дней подряд","stat-series","flame"]].map(([n,label,id,kind])=>`<div class="stat-pill">${ascentStatIcon(kind)}<div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
+      </div>
       <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
       <div id="smart-flex-section"></div>
@@ -159,6 +177,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   const trigger=container.querySelector("#progress-month-picker");
   const sameMonth = trigger.querySelector(".date-picker-label").textContent === monthLabel(vm.year,vm.month);
   setPickerLabel(trigger,monthLabel(vm.year,vm.month));
+  container.querySelector("#immersive-days").textContent=remainingMonthLabel(vm);
   for (const [id,value] of [["stat-points",viewedData.monthPoints],["stat-streak",viewedData.perfectDaysCount],["stat-series",viewedData.series],["stat-progress-pct",progressPct+"%"]]) {
     const el = container.querySelector("#"+id);
     displayStat(el, value, sameMonth);
