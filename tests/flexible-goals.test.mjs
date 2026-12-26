@@ -30,7 +30,7 @@ test("edit restrictions, pauses and completed habits",()=>{
  assert.equal(canEditFlexDay(habit,"2027-01-01",[],"2027-01-01"),true);
  assert.equal(canEditFlexDay({...habit,completionBreaks:[{completedOn:"2026-12-31",resumedOn:null}]},"2027-01-01",[],"2027-01-01"),false);
 });
-test("flex ledger CRUD, migration, no effect on every legacy aggregate",t=>{
+test("flex ledger CRUD, immediate revision, migration, legacy data unchanged",t=>{
  t.mock.timers.enable({apis:["Date"],now:new Date(2026,11,26,12)});
  let serialized;
  globalThis.localStorage={getItem:()=>serialized,setItem:(_,v)=>{serialized=v}};
@@ -43,15 +43,15 @@ test("flex ledger CRUD, migration, no effect on every legacy aggregate",t=>{
  assert.equal(flexibleResult(h,getFlexEntries(h.id)).actual,4);
  assert.equal(setFlexEntry(h.id,"2026-12-26",2),true);
  assert.equal(updateFlexHabit(h.id,{name:"Тренировки",...g,target:5}),true);
- h=getFlexHabit(h.id);assert.equal(h.revisions[0].target,3);assert.equal(h.revisions[1].effectiveOn,"2026-12-28");
+ h=getFlexHabit(h.id);assert.equal(h.revisions[0].target,3);assert.deepEqual(h.targetChanges,[{date:"2026-12-26",from:3,to:5}]);assert.equal(flexibleResult(h,getFlexEntries(h.id)).goal.target,5);
  assert.equal(completeFlexHabit(h.id),true);assert.equal(setFlexEntry(h.id,"2026-12-26",5),false);
  assert.equal(resumeFlexHabit(h.id),true);
  assert.equal(setFlexEntry(h.id,"2026-12-26",null),true);assert.equal(setFlexEntry(h.id,"2026-12-26",3),true);
  assert.equal(deleteFlexHabit(h.id),true);assert.equal(restoreFlexHabit(h.id),true);
- const after=getAppStats();assert.deepEqual(after.stats,initial.stats);assert.deepEqual(after.entriesByHabit,initial.entriesByHabit);
- const raw=JSON.parse(serialized);assert.deepEqual(raw.habits,before.habits);assert.deepEqual(raw.entries,before.entries);assert.deepEqual(raw.meta,before.meta);
+ const after=getAppStats();assert.deepEqual(after.stats.historyPerHabit,initial.stats.historyPerHabit);assert.ok(after.stats.currentMonthStats.flexible);assert.deepEqual(after.entriesByHabit,initial.entriesByHabit);
+ const raw=JSON.parse(serialized);assert.deepEqual(raw.habits,before.habits);assert.deepEqual(raw.entries,before.entries);assert.deepEqual(raw.meta.settings,before.meta.settings);assert.deepEqual(raw.meta.summits,before.meta.summits);
  const migrated=migrate(raw);assert.deepEqual(migrated.flexHabits,raw.flexHabits);assert.deepEqual(migrated.flexEntries,raw.flexEntries);
- assert.equal(migrated.schemaVersion,6);
+ assert.equal(migrated.schemaVersion,7);
  assert.equal(getHabits().length,1);
 });
 import {convertGoal} from "../js/state/goalTransitions.js";

@@ -1,3 +1,4 @@
+import {flexContext} from "../logic/flexibleAscent.js";
 import { uiIcon } from "../uiIcons.js";
 // A once-per-month check: if the app is opened for the first time in a new
 // calendar month, show a recap of how far up last month's mountain the
@@ -22,7 +23,7 @@ export function maybeShowMonthRecap() {
 
   if (lastSeenKey && lastSeenKey !== currentKey) {
     const ended = prevMonth(today);
-    recapEndedMonth(ended, state.meta.firstAscentStart);
+    if(recapEndedMonth(ended, state.meta.firstAscentStart)===false)return;
   }
 
   if (lastSeenKey !== currentKey) {
@@ -33,15 +34,17 @@ export function maybeShowMonthRecap() {
 
 function recapEndedMonth({ year, month }, firstAscentStart) {
   const habits = getHabits({ includeDeleted: true, includeCompleted: true });
-  if (habits.length === 0) return;
-  const stats = computeMonthStats(year, month, habits, getEntriesByHabit(habits), firstAscentStart);
-  if (stats.ascentDaysCount === 0) return;
-  archiveEndedMonthChallenges(stats, monthKey(year, month));
+  const state=loadState();
+  if (habits.length === 0 && !state.flexHabits.length) return;
+  const stats = computeMonthStats(year, month, habits, getEntriesByHabit(habits), firstAscentStart,state.meta.globalPauses,flexContext(state));
+  if(stats.provisional)return false;
+  if (stats.ascentDaysCount === 0&&!stats.flexible) return;
+  archiveEndedMonthChallenges({...stats,...stats.rewardStats}, monthKey(year, month));
   showRecap(year, month, stats.progress, stats.rewardProgress >= 1);
 }
 
 function showRecap(year, month, progress, reachedSummit) {
-  const pct = Math.round(progress * 100);
+  const pct = progress>=1?100:Math.min(99,Math.round(progress * 100));
   const stage = stageForProgress(progress);
 
 

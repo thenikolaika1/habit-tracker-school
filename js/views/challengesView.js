@@ -9,7 +9,8 @@ import { showToast } from "../components/toast.js";
 import { challengeProgressBadge, challengeHeroForId, wirePhotoFallback } from "../illustrations.js";
 
 export function renderChallengesView(container) {
-  const { newlyCompletedChallenges, monthStats } = getAppStats();
+  const { newlyCompletedChallenges, monthStats:liveStats } = getAppStats();
+  const monthStats={...liveStats,...liveStats.rewardStats};
 
   if (newlyCompletedChallenges.length > 0) {
     const first = CHALLENGE_POOL.find((c) => c.id === newlyCompletedChallenges[0]);

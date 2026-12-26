@@ -1,5 +1,5 @@
 import { syncLivingWorld } from "./mountainSvg.js";
-import { subscribe, loadState } from "./state/storage.js";
+import { subscribe, loadState, settleDuePeriods } from "./state/storage.js";
 import { updateTabBar } from "./components/tabBar.js";
 import { renderMountainView } from "./views/mountainView.js";
 import { renderHabitsView } from "./views/habitsView.js";
@@ -130,7 +130,7 @@ let lastDay = todayKey();
 function refreshDay() {
   syncLivingWorld();
   const day=todayKey();
-  if(day!==lastDay) {lastDay=day;render();recoverSummitHistory();maybeShowMonthRecap();}
+  if(day!==lastDay) {lastDay=day;settleDuePeriods();render();recoverSummitHistory();maybeShowMonthRecap();}
 }
 document.addEventListener("visibilitychange",()=>{syncLivingWorld();if(document.visibilityState==="visible")refreshDay();});
 setInterval(refreshDay,60000);

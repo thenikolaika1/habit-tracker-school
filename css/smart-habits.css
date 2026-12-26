@@ -10,9 +10,9 @@
 #habit-goal-error,#flex-day-error{color:var(--color-danger);font-size:12px;margin:0}
 #habit-goal-error:empty,#flex-day-error:empty{display:none}
 .smart-section{margin:18px 0}
-.smart-section summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font:700 20px/1.3 var(--font-display);color:var(--color-text);margin-bottom:8px}
-.smart-section summary::-webkit-details-marker{display:none}.smart-section summary span{display:flex;align-items:center;gap:6px}.smart-section summary svg{width:20px;height:20px;color:var(--color-accent-dark)}
-.smart-section summary small{font:700 12px var(--font-sans);border-radius:20px;background:var(--color-accent-soft);padding:5px 8px}
+.smart-section > summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;font:700 20px/1.3 var(--font-display);color:var(--color-text);margin-bottom:8px}
+.smart-section > summary::-webkit-details-marker{display:none}.smart-section > summary span{display:flex;align-items:center;gap:6px}.smart-section > summary svg{width:20px;height:20px;color:var(--color-accent-dark)}
+.smart-section > summary small{font:700 12px var(--font-sans);border-radius:20px;background:var(--color-accent-soft);padding:5px 8px}
 .smart-disclaimer{font-size:12px;line-height:1.5;color:var(--color-text-muted);margin:8px 0 12px}
 .smart-list,.smart-period-history{display:grid;gap:10px}
 .smart-card{background:var(--color-surface);border:1px solid var(--color-border);box-shadow:var(--nature-raised-shadow);border-radius:17px;padding:13px;min-width:0}
@@ -39,3 +39,9 @@
 @media(prefers-reduced-motion:reduce){.smart-track i,.smart-unit-field,.smart-form .segmented button{animation:none!important;transition:none!important}}
 
 .smart-unit-options{margin-top:6px}.smart-unit-options summary{font-size:12px;font-weight:700;color:var(--color-accent-dark);cursor:pointer;padding:7px 0}.smart-form input[type=text]{font-size:16px}.smart-form textarea{min-height:62px}
+.smart-goal-details{font-size:.8rem;color:var(--color-text-muted);margin-block:.4rem}
+.smart-goal-details summary{cursor:pointer;padding:.35rem 0;font-weight:600}
+.smart-goal-details p{margin:.35rem 0}
+.smart-changes{list-style:none;padding:0;margin:.35rem 0}
+.smart-changes li{display:flex;justify-content:space-between;gap:.6rem;padding:.35rem 0;border-top:1px solid var(--color-border)}
+.smart-deadline{display:block;font-size:.72rem;color:var(--color-text-muted);margin-bottom:.2rem}

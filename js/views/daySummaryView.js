@@ -1,3 +1,5 @@
+import {flexContext,flexMonth} from "../logic/flexibleAscent.js";
+import {esc,formatValue} from "../components/flexibleCards.js";
 import { uiIcon } from "../uiIcons.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { loadState } from "../state/storage.js";
@@ -56,11 +58,14 @@ export function openDaySummary(dateKey, perHabit) {
     })
     .join("");
 
+  const [year,month]=dateKey.split("-").map(Number),state=loadState();
+  const deadlines=isGlobalPauseDay(state.meta.globalPauses,dateKey)?[]:flexMonth(year,month-1,flexContext(state),state.meta.firstAscentStart).deadlines.get(dateKey)??[];
+  const flexRows=deadlines.map(r=>`<li class="today-item ${r.reached?"is-done":""}">${todayAvatarIcon(r.habit)}<div class="today-item-body"><div class="today-item-name">${esc(r.habit.name)}</div><small>Дедлайн: ${r.goal.period==="week"?"неделя":"месяц"}</small></div><span class="summary-value">${formatValue(r.actual)}/${formatValue(r.goal.target)} ${esc(r.goal.unit)}</span><span class="today-check">${r.reached?uiIcon("check"):""}</span></li>`).join("");
   openModal({
     title: "Итоги дня",
     bodyHtml: `
       <p class="day-detail-date">${formatDateLong(dateKey)}</p>${isGlobalPauseDay(loadState().meta.globalPauses,dateKey) ? '<div class="pause-banner">'+uiIcon("pause")+'<p>День паузы — не учитывается в плане.</p></div>' : ""}
-      <ul class="today-list">${rows || `<li class="empty-state"><p>Нет активных привычек.</p></li>`}</ul>
+      <ul class="today-list">${rows+flexRows || `<li class="empty-state"><p>Нет активных привычек.</p></li>`}</ul>
     `,
   });
 }

@@ -1,3 +1,4 @@
+import {flexContext} from "../logic/flexibleAscent.js";
 // Glue between persisted state and the pure derivation logic: gathers
 // habits + all their entries, computes every derived stat fresh, and runs
 // the achievement ratchet. This is the single entry point views should use
@@ -30,13 +31,13 @@ export function getAppStats() {
   const habits = getHabits({ includeDeleted: true, includeCompleted: true });
   const entriesByHabit = getEntriesByHabit(habits);
   const { firstAscentStart } = loadState().meta;
-  const stats = computeAppStats(habits, entriesByHabit, firstAscentStart);
-  const newlyUnlocked = evaluateAndUnlock(stats);
+  const stats = computeAppStats(habits, entriesByHabit, firstAscentStart,flexContext(loadState()));
+  const newlyUnlocked = evaluateAndUnlock({...stats,overallCurrentStreak:stats.rewardPerfectStreak??stats.overallCurrentStreak});
 
   const t = todayParts();
   const currentMonthKey = monthKey(t.year, t.month);
   const monthStats = stats.currentMonthStats;
-  const newlyCompletedChallenges = evaluateAndUnlockChallenges(monthStats, currentMonthKey);
+  const newlyCompletedChallenges = evaluateAndUnlockChallenges({...monthStats,...monthStats.rewardStats}, currentMonthKey);
 
   return { stats, firstAscentStart, newlyUnlocked, newlyCompletedChallenges, monthStats, entriesByHabit };
 }

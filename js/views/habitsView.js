@@ -1,6 +1,6 @@
 import {getFlexHabits,getFlexHabit,addFlexHabit,updateFlexHabit,completeFlexHabit,resumeFlexHabit,archiveFlexHabit,deleteFlexHabit} from "../state/flexibleHabits.js";
 import {flexCardHtml,wireFlexCards,dailyLocalProgress} from "../components/flexibleCards.js";
-import {validateGoal,dailyGoalAt,dailyGoalRevision,PERIODS} from "../logic/flexibleGoals.js";
+import {validateGoal,dailyGoalAt,dailyGoalRevision,PERIODS,periodForDay} from "../logic/flexibleGoals.js";
 import {convertGoal} from "../state/goalTransitions.js";
 import { completionHaptic } from "../components/motion.js";
 import { natureHeader } from "../components/natureHeader.js";
@@ -198,7 +198,7 @@ function habitsListHtml(habits) {
 }
 
 function configOf(habit){
-  return habit?.revisions?habit.revisions.at(-1):habit?dailyGoalAt(habit):{period:"day",kind:"count",target:1,unit:"раз"};
+  return habit?.revisions?periodForDay(habit,todayKey())?.goal??habit.revisions.at(-1):habit?dailyGoalAt(habit):{period:"day",kind:"count",target:1,unit:"раз"};
 }
 function habitFormHtml(habit) {
   const g=configOf(habit),defaultUnit=loadState().meta.settings.defaultUnit;
@@ -227,7 +227,7 @@ function wireHabitForm(sheet,close,{habit}={}){
     target.required=!optional;
     q("#habit-unit-field").hidden=kind!=="value";
     q("#habit-goal-preview").textContent=(data.name||"Привычка")+" · "+(data.target||"без числа")+" "+(kind==="count"?"раз":data.unit||"ед.")+" за "+PERIODS[period];
-    q("#habit-goal-note").textContent=period==="day"?(habit&&!isFlex?"Изменение дневного целевого значения действует с завтра. Правила горы остаются прежними.":"Ежедневная цель. Прежние правила горы остаются прежними."):(isFlex?"Изменение цели вступит в силу после текущего периода.":"Отмечай итог каждого дня. Цель суммируется за период отдельно от горы.");
+    q("#habit-goal-note").textContent=period==="day"?(habit&&!isFlex?"Изменение дневного целевого значения действует с завтра. Правила горы остаются прежними.":"Ежедневная цель. Прежние правила горы остаются прежними."):(isFlex?"Число меняется сразу, результаты сохраняются. Период, тип и единица меняются со следующего периода.":"Отмечай итог каждого дня. Цель суммируется за период и учитывается в восхождении.");
   }
   for(const [group,select] of [["#habit-period",v=>{period=v;}],["#habit-type",v=>{kind=v==="boolean"?"count":"value";if(kind==="count"&&!Number.isInteger(Number(target.value)))target.value="1";}]]){
    q(group).querySelectorAll("button").forEach(b=>b.onclick=()=>{select(b.dataset.value);q(group).querySelectorAll("button").forEach(x=>{x.classList.toggle("is-active",x===b);x.setAttribute("aria-pressed",String(x===b));});update();});
@@ -245,9 +245,14 @@ function wireHabitForm(sheet,close,{habit}={}){
    const crosses=(isFlex&&period==="day")||(!isFlex&&period!=="day");
    const dailyKindChange=!isFlex&&period==="day"&&!optional&&(type!==habit.type||kind!==original.kind||(type==="numeric"&&String(g.unit)!==String(original.unit)));
    if(crosses||dailyKindChange){
-    openConfirm({title:"Начать новую версию привычки?",message:"Прежняя версия будет завершена сегодня, все её отметки и цели останутся в истории. Новая начнётся отдельно. Гибкие цели не участвуют в расчётах горы.",confirmLabel:"Создать новую версию",onConfirm:()=>{if(!convertGoal(habit.id,payload))showToast("Не удалось создать новую версию");}});return;
+    openConfirm({title:"Начать новую версию привычки?",message:"Прежняя версия будет завершена сегодня, все её отметки и цели останутся в истории. Новая начнётся отдельно. Уже начатая гибкая цель учитывается до дедлайна.",confirmLabel:"Создать новую версию",onConfirm:()=>{if(!convertGoal(habit.id,payload))showToast("Не удалось создать новую версию");}});return;
    }
-   if(isFlex){if(!updateFlexHabit(habit.id,payload)){fail();return;}}
+   if(isFlex){
+    if(g.period===original.period&&g.kind===original.kind&&g.unit===original.unit&&g.target<original.target){
+      openConfirm({title:"Уменьшить цель?",message:"Прогресс будет пересчитан сразу. Уже внесённые результаты сохранятся. Для бонуса и медали потребуется выполнить максимальную цель этого периода.",confirmLabel:"Изменить цель",onConfirm:()=>{if(!updateFlexHabit(habit.id,payload))showToast("Не удалось сохранить цель");}});return;
+    }
+    if(!updateFlexHabit(habit.id,payload)){fail();return;}
+   }
    else {
     const patch={name:data.name,description:data.description};
     if(g){patch.goalKind=kind;patch.goalHistory=dailyGoalRevision(habit,g);}

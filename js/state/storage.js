@@ -1,3 +1,4 @@
+import {settleFlexState} from "../logic/flexibleAscent.js";
 // localStorage persistence layer + tiny pub/sub so views can re-render after
 // any mutation without a framework. All reads/writes to the app's data MUST
 // go through loadState()/saveState() so schema shape stays consistent.
@@ -8,7 +9,7 @@ import { migrateFlexible } from "./flexibleHabits.js";
 import { migrateSummits } from "../logic/summits.js";
 
 export const STORAGE_KEY = "habit-tracker-school:v1";
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -171,9 +172,10 @@ export function loadState() {
       return cachedState;
     }
     const parsed = JSON.parse(raw);
-    cachedState = migrate(parsed);
+    const migrated=migrate(parsed);
+    cachedState = settleFlexState(migrated);
     const start = cachedState.meta.firstAscentStart;
-    if (typeof start === "string" && start !== parsed?.meta?.firstAscentStart) {
+    if (cachedState!==migrated || typeof start === "string" && start !== parsed?.meta?.firstAscentStart) {
       persistState(cachedState);
     }
   } catch (err) {
@@ -184,6 +186,7 @@ export function loadState() {
 }
 
 export function saveState(state, { requirePersistence = false } = {}) {
+  state=settleFlexState(state);
   const persisted = persistState(state);
   if (!persisted && requirePersistence) return false;
   cachedState = state;
@@ -191,6 +194,10 @@ export function saveState(state, { requirePersistence = false } = {}) {
   return persisted;
 }
 
+export function settleDuePeriods(){
+ const state=loadState(),next=settleFlexState(state);
+ if(next!==state)saveState(next,{requirePersistence:true});
+}
 function persistState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

@@ -1,7 +1,8 @@
+import {flexMonth, flexLifetime} from "./flexibleAscent.js";
 import { computeHabitStats } from "./points.js";
 import { computeCurrentStreak, computeOverallCurrentStreak } from "./streaks.js";
 import { isDayComplete } from "./completion.js";
-import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, habitDayFilter, isGlobalPauseDay } from "./dateUtils.js";
+import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, habitDayFilter, isGlobalPauseDay, todayKey, addDaysToKey } from "./dateUtils.js";
 
 /**
  * Walks every day of a calendar month once, returning per-day results:
@@ -20,7 +21,7 @@ import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, 
  * every day before it even existed, unfairly dragging down the mountain,
  * the month's stats, and every challenge built on them.
  */
-export function computeMonthDayResults(year, month, habits, entriesByHabit, pauses = habits[0]?.globalPauses ?? []) {
+export function computeMonthDayResults(year, month, habits, entriesByHabit, pauses = habits[0]?.globalPauses ?? [], flex=null) {
   const total = daysInMonth(year, month);
   // Computed once per habit, not per day -- earliestRelevantDateKey() does
   // its own small scan of that habit's entries.
@@ -32,31 +33,40 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit, paus
     const dateKey = formatDateKey(year, month, day);
     const paused = isGlobalPauseDay(pauses,dateKey);
     const eligibleHabits = paused ? [] : habits.filter((h) => acceptsDay.get(h.id)(dateKey));
-    const threshold = eligibleHabits.length / 2;
+    const deadlines = paused?[]:flex?.deadlines.get(dateKey)??[];
+    const count = eligibleHabits.length + deadlines.length;
+    const threshold = count / 2;
     let completedCount = 0;
     for (const habit of eligibleHabits) {
       const entries = entriesByHabit[habit.id] || {};
       if (isDayComplete(habit, entries[dateKey])) completedCount++;
     }
+    const dailyCompleted=completedCount;
+    if(flex){
+      if(dateKey>flex.asOf)completedCount=0;
+      else completedCount+=deadlines.filter(r=>r.reached).length;
+    }
+    const rewardCount=flex&&dateKey<=flex.asOf?dailyCompleted+deadlines.filter(r=>r.closed&&r.rewardQ===1).length:completedCount;
     days.push({
+      ...(flex?{dailyCount:eligibleHabits.length,rewardCount,rewardCounted:count>0&&rewardCount>threshold,rewardPerfect:count>0&&rewardCount===count,deadlines:deadlines.map(r=>({id:r.habit.id,name:r.habit.name,actual:r.actual,target:r.goal.target,unit:r.goal.unit,reached:r.reached&&dateKey<=flex.asOf}))}:{}),
       day,
       dateKey,
       completedCount,
       paused,
-      neutral: paused || (eligibleHabits.length === 0 && breakFilters.some((isOnBreak) => isOnBreak(dateKey))),
+      neutral: paused || (count===0 && (Boolean(flex) || breakFilters.some((isOnBreak) => isOnBreak(dateKey)))),
       // How many habits actually existed on this day -- NOT the same as
       // habits.length once a habit has been added mid-month. Callers that
       // turn completedCount into a percentage (e.g. mountainView.js's
       // calendar-day progress ring) must divide by this, not by the
       // current total habit count, or an early day would look like it
       // fell short even though every habit that existed then was done.
-      habitsCount: eligibleHabits.length,
-      counted: eligibleHabits.length > 0 && completedCount > threshold,
+      habitsCount: count,
+      counted: count > 0 && completedCount > threshold,
       // Every eligible habit done that day, not just the majority — the
       // bar "Безупречный месяц" (js/logic/challenges.js) needs. Same
       // no-special-casing-future-days behavior as `counted`: a day with no
       // entries yet simply isn't perfect until it's actually lived through.
-      perfect: eligibleHabits.length > 0 && completedCount === eligibleHabits.length,
+      perfect: count > 0 && completedCount === count,
     });
   }
   return days;
@@ -90,8 +100,10 @@ export function computeMonthMountainProgress(year, month, habits, entriesByHabit
  * are meant to be achievable within a single month, not by lifetime
  * accumulation.
  */
-export function computeMonthStats(year, month, habits, entriesByHabit, firstAscentStart, pauses = habits[0]?.globalPauses ?? []) {
-  const days = computeMonthDayResults(year, month, habits, entriesByHabit, pauses);
+export function computeMonthStats(year, month, habits, entriesByHabit, firstAscentStart, pauses = habits[0]?.globalPauses ?? [], ctx=null) {
+  const flex = ctx?.habits.length?flexMonth(year,month,ctx,firstAscentStart):null;
+  const mixed = flex?.weight>0?{...flex,asOf:ctx.asOf}:null;
+  const days = computeMonthDayResults(year, month, habits, entriesByHabit, pauses, mixed);
   const countedDays = days.filter((d) => d.counted).length;
   const totalMarks = days.reduce((sum, d) => sum + d.completedCount, 0);
 
@@ -104,7 +116,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
   let bestAnyStreak = 0;
   let runAny = 0;
   for (const d of days) {
-    if (d.paused) continue;
+    if (d.paused || mixed && d.neutral) continue;
     if (d.counted) {
       runCounted++;
       bestCountedStreak = Math.max(bestCountedStreak, runCounted);
@@ -119,7 +131,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
     }
   }
 
-  const ascentDays = getAscentDays(days, firstAscentStart);
+  const ascentDays = getAscentDays(days, mixed?null:firstAscentStart);
   const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
   const firstDay = Math.max(startIndex, 0);
   // Pauses defer the initial challenge's dates; never reduce its work requirement.
@@ -133,6 +145,31 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
   const rewardProgress = ascentDays.filter(d=>d.counted).length / Math.max(1, ascentDays.length + trailingPauses);
 
   const mountain = mountainTotals(days, ascentDays);
+  if(mixed){
+    // Daily contour counts qualifying daily-plan dates, not individual
+    // marks. Deadline votes affect majority, but no extra daily weight.
+    const daily=ascentDays.filter(d=>d.dailyCount>0);
+    const wD=daily.reduce((n,d)=>n+d.dailyCount,0);
+    const pD=daily.length?daily.filter(d=>d.counted).length/daily.length:0;
+    const denominator=wD+mixed.weight;
+    const exact=mixed.periods.every(r=>r.q===1)&&mixed.earned>=mixed.weight&&pD===(wD?1:0);
+    const progress=exact?1:Math.min(1-Number.EPSILON,(wD*pD+mixed.earned)/denominator);
+    // A completed plan still cannot unlock a reward before every deadline
+    // touching this month has closed or by relying on a lower target.
+    const rewardD=daily.length?daily.filter(d=>d.rewardCounted).length/daily.length:0;
+    let reward=(wD*rewardD+mixed.rewardEarned)/(denominator+mixed.reducedPlan);
+    const rewardDays=days.map(d=>({...d,completedCount:d.rewardCount,counted:d.rewardCounted,perfect:d.rewardPerfect}));
+    let rewardBest=0,rewardAnyBest=0,run=0,any=0;
+    for(const d of rewardDays){if(d.neutral)continue;run=d.counted?run+1:0;any=d.completedCount>0?any+1:0;rewardBest=Math.max(rewardBest,run);rewardAnyBest=Math.max(rewardAnyBest,any);}
+    const rewardStats={days:rewardDays,countedDays:rewardDays.filter(d=>d.counted).length,totalMarks:rewardDays.reduce((n,d)=>n+d.completedCount,0),bestCountedStreak:rewardBest,bestAnyStreak:rewardAnyBest,startDays:startDays.map(d=>rewardDays[d.day-1])};
+    const pending=mixed.unsettled||ctx.asOf<=days.at(-1).dateKey;
+    const exactReward=!pending&&!trailingPauses&&!mixed.reducedPlan&&mixed.periods.every(r=>r.rewardQ===1)&&mixed.rewardEarned>=mixed.weight&&rewardD===(wD?1:0);
+    reward=exactReward?1:Math.min(reward,1-Number.EPSILON);
+    return {days,countedDays,totalMarks,bestCountedStreak,bestAnyStreak,startDays,startRequired,
+      ...mountain,progress,rewardProgress:Math.min(progress,reward),trailingPauses,
+      flexible:true,flexWeight:mixed.weight,dailyWeight:wD,flexPoints:mixed.monthPoints,
+      provisional:mixed.unsettled,hasPlan:true,annualPlanDays:new Set([...mixed.planDays,...daily.map(d=>d.dateKey)]).size,rewardStats};
+  }
 
   return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, startDays, startRequired, rewardProgress: Math.min(mountain.progress, rewardProgress), trailingPauses, ...mountain };
 }
@@ -143,7 +180,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
  * Nothing here is persisted — it's recomputed on every render so it can
  * never drift from the source-of-truth data.
  */
-export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
+export function computeAppStats(habits, entriesByHabit, firstAscentStart, ctx=null) {
   // Active lists hide deleted habits; historical totals include their saved work.
   const activeHabits = habits.filter((h) => !h.archived && !h.deletedAt && !completedOn(h));
 
@@ -160,15 +197,17 @@ export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
   });
 
   const perHabit = historyPerHabit.filter(({ habit }) => !habit.deletedAt && !completedOn(habit));
-  const totalPoints = historyPerHabit.reduce((sum, p) => sum + p.totalPoints, 0);
-  const totalCompletedDays = historyPerHabit.reduce((sum, p) => sum + p.completedDays, 0);
+  const flexible=ctx?.habits.length?flexLifetime(ctx):null;
+  const totalPoints = historyPerHabit.reduce((sum, p) => sum + p.totalPoints, 0)+(flexible?.points??0);
+  const totalCompletedDays = historyPerHabit.reduce((sum, p) => sum + p.completedDays, 0)+(flexible?.marks??0);
   const bestStreakOverall = historyPerHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);
-  const overallCurrentStreak = computeOverallCurrentStreak(historyHabits, entriesByHabit);
+  const overallCurrentStreak = combinedStreak(historyHabits, entriesByHabit, firstAscentStart, ctx);
   const today = todayParts();
-  const currentMonthStats = computeMonthStats(today.year, today.month, historyHabits, entriesByHabit, firstAscentStart);
+  const currentMonthStats = computeMonthStats(today.year, today.month, historyHabits, entriesByHabit, firstAscentStart, ctx?.pauses??historyHabits[0]?.globalPauses??[], ctx);
   const overallProgress = currentMonthStats.rewardProgress;
 
   return {
+    ...(flexible?{flexible,rewardPerfectStreak:combinedStreak(historyHabits,entriesByHabit,firstAscentStart,ctx,todayKey(),true)}:{}),
     activeHabits,
     historyHabits,
     historyPerHabit,
@@ -179,8 +218,29 @@ export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
     overallCurrentStreak,
     overallProgress,
     currentMonthStats,
-    perfectWithThree: currentMonthStats.days.some(d=>d.perfect && d.habitsCount>=3),
+    perfectWithThree: currentMonthStats.days.some(d=>(d.rewardPerfect??d.perfect) && d.habitsCount>=3),
   };
+}
+
+// Preserve the exact legacy daily-only series. With flexible goals, majority
+// defines a qualifying day; no-obligation dates are neutral.
+export function combinedStreak(habits,entries,firstAscentStart,ctx,asOf=todayKey(),perfect=false){
+ if(!ctx?.habits.length)return computeOverallCurrentStreak(habits,entries,asOf);
+ const first=ctx.habits.map(h=>h.revisions[0]?.effectiveOn).filter(Boolean).sort()[0];
+ if(!first||first>asOf)return computeOverallCurrentStreak(habits,entries,asOf);
+ let cursor=asOf,streak=0,cache=new Map();
+ while(cursor>=first){
+  const key=cursor.slice(0,7);
+  if(!cache.has(key)){const [y,m]=key.split("-").map(Number);cache.set(key,computeMonthStats(y,m-1,habits,entries,firstAscentStart,ctx.pauses,ctx));}
+  const d=cache.get(key).days[Number(cursor.slice(-2))-1];
+  if(perfect?(d.rewardPerfect??d.perfect):cache.get(key).flexible?d.counted:d.perfect)streak++;
+  else if(!d.neutral&&cursor!==asOf)return streak;cursor=addDaysToKey(cursor,-1);
+ }
+ // A mixed streak can extend into the existing daily history, using its
+ // legacy interpretation before the first flexible habit existed.
+ const prior=habits.filter(h=>habitDayFilter(h,entries[h.id]??{})(cursor));
+ if(!isGlobalPauseDay(ctx.pauses,cursor)&&(!prior.length||!prior.every(h=>isDayComplete(h,entries[h.id]?.[cursor]))))return streak;
+ return streak+computeOverallCurrentStreak(habits,entries,cursor);
 }
 
 const STAGES = [

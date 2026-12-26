@@ -1,3 +1,4 @@
+import {flexMonth} from "../logic/flexibleAscent.js";
 import { allKeysInMonth, completedOn, habitDayFilter } from "../logic/dateUtils.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { todayAvatarIcon } from "../illustrations.js";
@@ -57,8 +58,8 @@ export function renderMonthSummary(habit, entries, year, month) {
  * as mountainView.js's own emptyTodayHtml() convention, the caller just
  * drops the empty string into the DOM.
  */
-export function renderAllHabitsMonthSummary(perHabit, year, month) {
-  const rows = perHabit
+export function renderAllHabitsMonthSummary(perHabit, year, month, ctx=null) {
+  let rows = perHabit
     .map(({ habit, entries }) => {
       const valueText = monthSummaryValueText(habit, entries, year, month);
       // Skip entirely rather than show "0 из 0" -- see
@@ -75,6 +76,16 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
     })
     .filter(Boolean)
     .join("");
+  if(ctx)for(const habit of ctx.habits){
+    const result=flexMonth(year,month,{...ctx,habits:[habit]});
+    if(!result.weight)continue;
+    const pct=result.earned/result.weight,percent=pct>=1?100:Math.min(99,Math.round(pct*100));
+    const met=result.periods.filter(r=>r.first<=ctx.asOf&&r.reached).length;
+    rows+=`<li class="month-habits-summary-row" data-habit-key="${encodeURIComponent(habit.id)}">
+      ${todayAvatarIcon(habit)}<span class="month-habits-summary-name">${escapeHtml(habit.name)}</span>
+      <span class="month-habits-summary-value">${met} из ${result.periods.length} целей · ${percent}%</span>
+      <div class="monthly-track daily-track" role="progressbar" aria-label="Вклад гибкой цели за месяц" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="transform:scaleX(${pct})"></span></div></li>`;
+  }
   if (rows === "") return "";
   return `
     <h3 class="section-heading">Итоги месяца</h3>

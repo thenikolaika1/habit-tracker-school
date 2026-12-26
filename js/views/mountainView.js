@@ -1,3 +1,5 @@
+import {flexContext} from "../logic/flexibleAscent.js";
+import {combinedStreak} from "../logic/progress.js";
 import { renderFlexibleSection,dailyLocalProgress } from "../components/flexibleCards.js";
 import { getFlexHabits } from "../state/flexibleHabits.js";
 import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
@@ -11,7 +13,6 @@ import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
 import { todayKey, todayParts, monthLabel, weekdayHeader, buildMonthGrid, prevMonth, nextMonth } from "../logic/dateUtils.js";
-import { computeOverallCurrentStreak } from "../logic/streaks.js";
 import { getNumericTotal, isDayComplete } from "../logic/completion.js";
 import { buildMountainSvg, setMountainProgress } from "../mountainSvg.js";
 import { computeMonthStats } from "../logic/progress.js";
@@ -69,7 +70,7 @@ function clampToNotFuture(vm) {
  * persisted or fed back into anything.
  */
 function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentStart, pauses) {
-  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit, firstAscentStart, pauses);
+  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit, firstAscentStart, pauses,flexContext(loadState()));
   // "Идеальные дни" — a plain COUNT of days within the browsed month where
   // every eligible habit was done (monthStats.days[].perfect, the same
   // per-day flag challenges.js's "Безупречный месяц" checks), NOT a
@@ -82,9 +83,9 @@ function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentSta
   // "Очки" for the browsed month specifically (activity within that month
   // only), not the lifetime bonus-crossing total computeHabitStats() tracks
   // — see points.js's own comment on why that one isn't month-bucketable.
-  const monthPoints = monthStats.totalMarks * POINTS_PER_DAY;
+  const monthPoints = monthStats.days.reduce((n,d)=>n+d.completedCount-(d.deadlines?.filter(r=>r.reached).length??0),0)*POINTS_PER_DAY+(monthStats.flexPoints??0);
   const asOf = isCurrentMonth(vm) ? todayKey() : monthStats.days.at(-1).dateKey;
-  const series = computeOverallCurrentStreak(activeHabits, entriesByHabit, asOf);
+  const series = combinedStreak(activeHabits, entriesByHabit, firstAscentStart,flexContext(loadState()),asOf);
   return { series, overallProgress: monthStats.progress, monthStats, perfectDaysCount, monthPoints };
 }
 
@@ -131,7 +132,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
       <div id="smart-flex-section"></div>
       <details class="intel-panel" id="habit-intelligence"></details>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
-      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month)}</div>
+      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div>
     </section>
   `;
 
@@ -201,7 +202,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
 
   const summary=container.querySelector("#progress-habits-summary-section");
   const draft=document.createElement("template");
-  draft.innerHTML=renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
+  draft.innerHTML=renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month,flexContext(loadState()));
   const oldRows=summary.querySelectorAll(".month-habits-summary-row"), newRows=draft.content.querySelectorAll(".month-habits-summary-row");
   if(sameMonth && oldRows.length && oldRows.length===newRows.length &&
      [...oldRows].every((row,i)=>row.dataset.habitKey===newRows[i].dataset.habitKey)) {
@@ -276,6 +277,7 @@ function progressCalendarHtml(monthStats, year, month) {
     <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
+    ${monthStats.provisional?'<p class="smart-disclaimer">Итог предварительный до закрытия гибких целей.</p>':monthStats.flexible&&monthStats.progress===1&&monthStats.rewardProgress<1?'<p class="smart-disclaimer">Маршрут пройден. Медаль требует подтверждения полного плана без сокращений.</p>':""}
     <div class="cal-key"><span>${uiIcon("ring-full")} Всё</span><span>${uiIcon("ring-partial")} Частично</span><span>${uiIcon("ring-empty")} Нет</span><span>${uiIcon("neutral")} Нет плана</span><span>${uiIcon("pause")} Пауза</span></div>
     <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.paused ? "День паузы" : report.completedCount+" из "+report.habitsCount+" выполнено"} ›</button>
   `;
@@ -420,10 +422,11 @@ function todayListHtml(stats, tKey) {
 
 function wireTodayList(container, stats, tKey) {
   const pause = pauseStatus(tKey);
-  const doneCount = pause.pausedToday ? 0 : stats.perHabit.filter(({habit,entries})=>isDayComplete(habit,entries[tKey])).length;
-  container.querySelector("#today-count").textContent = pause.pausedToday ? "Пауза" : doneCount+" из "+stats.activeHabits.length;
+  const day=stats.currentMonthStats.days.find(d=>d.dateKey===tKey);
+  const doneCount=stats.currentMonthStats.flexible?(day?.completedCount??0):pause.pausedToday?0:stats.perHabit.filter(({habit,entries})=>isDayComplete(habit,entries[tKey])).length, planned=stats.currentMonthStats.flexible?(day?.habitsCount??0):stats.activeHabits.length;
+  container.querySelector("#today-count").textContent = pause.pausedToday ? "Пауза" : doneCount+" из "+planned;
   const bar=container.querySelector("#today-bar");
-  const pct = 100*doneCount/Math.max(1,stats.activeHabits.length);
+  const pct = 100*doneCount/Math.max(1,planned);
   bar.setAttribute("aria-valuenow",String(pct));
   bar.firstElementChild.style.transform = "scaleX("+pct/100+")";
   const banner = container.querySelector("#pause-banner");

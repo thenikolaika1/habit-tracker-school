@@ -1,7 +1,8 @@
+import {flexContext} from "../logic/flexibleAscent.js";
 import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "./monthYearPicker.js";
 import { loadState } from "../state/storage.js";
 import { yearCollection } from "../logic/summits.js";
-import { todayParts, monthLabel } from "../logic/dateUtils.js";
+import { todayParts, monthLabel, todayKey } from "../logic/dateUtils.js";
 import { summitMedal,summitCardHtml,saveSummitImage } from "./summitCard.js";
 import { openModal } from "./modal.js";
 let selectedYear=null;
@@ -9,15 +10,15 @@ const shortMonths=["Янв","Фев","Мар","Апр","Май","Июн","Июл
 export function renderSummitCollection(container,habits,entries) {
  const root=container.querySelector("#summit-collection");if(!root)return;
  const state=loadState(),now=todayParts(),years=new Set([now.year]);
- for(const h of habits){const y=new Date(h.createdAt).getFullYear();if(Number.isInteger(y)&&y<=now.year&&y>=1900)years.add(y);}
+ for(const h of [...habits,...state.flexHabits]){const y=new Date(h.createdAt).getFullYear();if(Number.isInteger(y)&&y<=now.year&&y>=1900)years.add(y);}
  for(const key of Object.keys(state.meta.summits))years.add(Number(key.slice(0,4)));
  for(const data of Object.values(entries))for(const day of Object.keys(data??{})){const y=Number(day.slice(0,4));if(y<=now.year&&y>=1900)years.add(y);}
  if(!years.has(selectedYear))selectedYear=now.year;
- const stats=yearCollection(selectedYear,state.meta.summits,habits,entries,state.meta.firstAscentStart,state.meta.globalPauses);
+ const stats=yearCollection(selectedYear,state.meta.summits,habits,entries,state.meta.firstAscentStart,state.meta.globalPauses,todayKey(),flexContext(state));
  root.innerHTML=`<div class="collection-heading"><div><small>MOUNTAIN COLLECTION</small><h3>Покорённые вершины</h3></div>${pickerButton("collection-year","Год коллекции")}</div>
  <div class="collection-year-stats"><div><small>Вершин за год</small><strong>${stats.count}/12</strong></div><div><small>Прогресс года</small><strong>${stats.percent===null?"—":stats.percent+"%"}</strong></div><div><small>Лучший месяц</small><strong>${stats.best?shortMonths[Number(stats.best.month.slice(5))-1]+" · "+stats.best.percent+"%":"—"}</strong></div></div>
  <div class="collection-grid">${stats.months.map((m,i)=>`<button type="button" class="collection-medal ${m.record?"is-earned":"is-unearned"}" data-month="${m.key}" aria-label="${monthLabel(selectedYear,i)}: ${m.record?"покорена":m.future?"впереди":m.progress===null?"нет данных":m.progress+"%"}">${summitMedal(m.key,"collection")}<b>${shortMonths[i]}</b><small>${m.record?"100%":m.future?"Впереди":m.progress===null?"—":m.progress+"%"}</small></button>`).join("")}</div>
- <small class="collection-note">Медали выдаются только за подтверждённые 100% восхождения. Прогресс года: пройденные дни горы / план месяцев с данными, включая текущий.</small>
+ <small class="collection-note">Медали выдаются только за подтверждённые 100% восхождения. Прогресс года: пройденная часть плана / общий план месяцев с данными, включая текущий.</small>
  ${stats.count?`<h4>История восхождений</h4><div class="collection-history">${stats.months.filter(m=>m.record).reverse().map(m=>`<button data-month="${m.key}" class="collection-history-row"><span>${monthLabel(selectedYear,Number(m.key.slice(5))-1)}<small>${m.record.conqueredOn.split("-").reverse().join(".")}</small></span><strong>100%</strong></button>`).join("")}</div>`:"<p class='collection-note'>Первая вершина ждёт тебя. Продолжай восхождение!</p>"}`;
  const trigger=root.querySelector("#collection-year");setPickerLabel(trigger,String(selectedYear));
  wireDatePicker(trigger,()=>({mode:"year",value:{year:selectedYear},allowedYears:[...years],minYear:Math.min(...years),maxYear:Math.max(...years),onSelect:({year})=>{selectedYear=year;renderSummitCollection(container,habits,entries);animateCalendarChange(root.querySelector(".collection-grid"));}}));

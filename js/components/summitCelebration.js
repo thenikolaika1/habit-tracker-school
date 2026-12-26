@@ -1,7 +1,8 @@
+import {flexContext} from "../logic/flexibleAscent.js";
 import { loadState, saveState } from "../state/storage.js";
 import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
-import { todayParts, monthKey } from "../logic/dateUtils.js";
+import { todayParts, monthKey, todayKey } from "../logic/dateUtils.js";
 import { summitResult, recoverPastSummits } from "../logic/summits.js";
 import { buildMountainSvg, setMountainProgress,syncLivingWorld } from "../mountainSvg.js";
 import { summitCardHtml, saveSummitImage } from "./summitCard.js";
@@ -12,8 +13,8 @@ export function checkSummitCelebration() {
  const state=loadState(),t=todayParts(),key=monthKey(t.year,t.month);
  if(state.meta.summits[key])return;
  const habits=getHabits({includeDeleted:true,includeCompleted:true});
- if(!habits.length)return;
- const result=summitResult(t.year,t.month,habits,getEntriesByHabit(habits),state.meta.firstAscentStart,state.meta.globalPauses);
+ if(!habits.length&&!state.flexHabits.length)return;
+ const result=summitResult(t.year,t.month,habits,getEntriesByHabit(habits),state.meta.firstAscentStart,state.meta.globalPauses,todayKey(),flexContext(state));
  if(!result)return;
  const alreadyShown=state.meta.summitCelebrationShownMonth===key;
  const next={...state,meta:{...state.meta,summits:{...state.meta.summits,[key]:result},summitCelebrationShownMonth:key}};
@@ -53,8 +54,8 @@ function showCelebration(record){
 
 export function recoverSummitHistory(){
  const state=loadState(),habits=getHabits({includeDeleted:true,includeCompleted:true});
- if(!habits.length)return;
- const summits=recoverPastSummits(state.meta.summits,habits,getEntriesByHabit(habits),state.meta.firstAscentStart,state.meta.globalPauses);
+ if(!habits.length&&!state.flexHabits.length)return;
+ const summits=recoverPastSummits(state.meta.summits,habits,getEntriesByHabit(habits),state.meta.firstAscentStart,state.meta.globalPauses,todayKey(),flexContext(state));
  if(Object.keys(summits).length!==Object.keys(state.meta.summits).length)
   saveState({...state,meta:{...state.meta,summits}},{requirePersistence:true});
 }

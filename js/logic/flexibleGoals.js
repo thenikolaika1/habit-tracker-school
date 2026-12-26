@@ -1,6 +1,6 @@
 // Pure calendar/goal calculations. No dependency on daily mountain logic.
-// A revision is fixed for its entire period; a future revision begins on
-// the first day following the currently active period.
+// Structural revisions start at a period boundary; numeric changes take
+// effect immediately without rewriting closed periods.
 import {addDaysToKey, dateKeyFromDate, daysInMonth, formatDateKey, todayKey, habitBreakFilter, completedOn, isGlobalPauseDay, isDateEditable} from "./dateUtils.js";
 export const PERIODS={day:"день",week:"неделю",month:"месяц"};
 export function validDate(key){
@@ -28,17 +28,27 @@ export function calendarPeriod(day,period){
 export function revisionAt(habit,day){
  return habit.revisions?.filter(r=>r.effectiveOn<=day).at(-1)??null;
 }
-export function periodForDay(habit,day){
- const goal=revisionAt(habit,day);if(!goal)return null;
- const range=calendarPeriod(day,goal.period),next=habit.revisions.find(r=>r.effectiveOn>day);
- return {...range,start:range.start<goal.effectiveOn?goal.effectiveOn:range.start,end:next&&next.effectiveOn<=range.end?addDaysToKey(next.effectiveOn,-1):range.end,goal};
+export function periodForDay(habit,day,asOf=todayKey()){
+ const revision=revisionAt(habit,day);if(!revision)return null;
+ const range=calendarPeriod(day,revision.period),next=habit.revisions.find(r=>r.effectiveOn>day);
+ const start=range.start<revision.effectiveOn?revision.effectiveOn:range.start;
+ const end=next&&next.effectiveOn<=range.end?addDaysToKey(next.effectiveOn,-1):range.end;
+ const changes=(habit.targetChanges??[]).filter(c=>c.date>=revision.effectiveOn&&c.date<=end&&c.date<=asOf);
+ const inherited=changes.filter(c=>c.date<start).at(-1)?.to??revision.target;
+ const during=changes.filter(c=>c.date>=start);
+ const target=during.at(-1)?.to??inherited;
+ return {start,end,goal:{...revision,target},rewardTarget:Math.max(inherited,...during.map(c=>c.to))};
 }
 export function dayTotal(value){
  if(typeof value==="number"&&Number.isFinite(value)&&value>=0)return value;
  return 0;
 }
 export function flexibleResult(habit,entries,day=todayKey(),asOf=todayKey()){
- const period=periodForDay(habit,day);if(!period)return null;
+ const period=periodForDay(habit,day,asOf);if(!period)return null;
+ const settled=habit.settlements?.[period.start];
+ if(settled)return {...period,goal:{...period.goal,target:settled.target},rewardTarget:settled.rewardTarget,
+  actual:settled.actual,percent:settled.actual>=settled.target?100:Math.min(99,Math.round(settled.actual/settled.target*100)),
+  reached:settled.actual>=settled.target,remaining:0,settled};
  let actual=0;
  for(const [key,value] of Object.entries(entries??{}))if(validDate(key)&&key>=period.start&&key<=period.end&&key<=asOf)actual+=dayTotal(value);
  // Avoid binary rounding in display/completion for decimal values.
@@ -47,7 +57,7 @@ export function flexibleResult(habit,entries,day=todayKey(),asOf=todayKey()){
  return {...period,actual,percent:actual>=period.goal.target?100:Math.min(99,Math.round(actual/period.goal.target*100)),reached:actual>=period.goal.target,remaining};
 }
 export function canEditFlexDay(habit,day,pauses=[],asOf=todayKey()){
- if(!validDate(day)||day>asOf||day.slice(0,7)!==asOf.slice(0,7)||!revisionAt(habit,day)||habit.archived||habit.deletedAt||completedOn(habit)||habitBreakFilter(habit)(day)||isGlobalPauseDay(pauses,day,asOf))return false;
+ if(!validDate(day)||day>asOf||day.slice(0,7)!==asOf.slice(0,7)||!revisionAt(habit,day)||periodForDay(habit,day,asOf)?.end<asOf||habit.settlements?.[periodForDay(habit,day,asOf)?.start]||habit.archived||habit.deletedAt||completedOn(habit)||habitBreakFilter(habit)(day)||isGlobalPauseDay(pauses,day,asOf))return false;
  if((habit.deletionGaps??[]).some(g=>g.after<day&&day<g.before))return false;
  return true;
 }
