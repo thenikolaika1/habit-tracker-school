@@ -1,27 +1,23 @@
-let hideTimer = null;
+import { uiIcon } from "../uiIcons.js";
 
-export function showToast(message) {
+let hideTimer = null;
+let revealFrame = null;
+
+export function showToast(message, icon = "info") {
   let toast = document.getElementById("app-toast");
   if (!toast) {
     toast = document.createElement("div");
     toast.id = "app-toast";
     toast.className = "app-toast";
+    toast.setAttribute("role", "status");
+    toast.innerHTML = '<span class="toast-symbol"></span><span class="toast-text"></span>';
     document.body.appendChild(toast);
   }
-
-  toast.textContent = message;
-
-  // Remove -> reflow -> re-add so back-to-back toasts (e.g. two achievements
-  // unlocked in quick succession) replay the pop-in transition each time,
-  // instead of silently staying in the already-visible state.
+  toast.querySelector(".toast-symbol").innerHTML = uiIcon(icon);
+  toast.querySelector(".toast-text").textContent = message;
+  cancelAnimationFrame(revealFrame);
   toast.classList.remove("is-visible");
-  void toast.offsetWidth;
-  requestAnimationFrame(() => {
-    toast.classList.add("is-visible");
-  });
-
+  revealFrame = requestAnimationFrame(() => toast.classList.add("is-visible"));
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    toast.classList.remove("is-visible");
-  }, 2600);
+  hideTimer = setTimeout(() => toast.classList.remove("is-visible"), 2600);
 }

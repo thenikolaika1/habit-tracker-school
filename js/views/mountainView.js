@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
 import { POINTS_PER_DAY } from "../logic/points.js";
@@ -90,7 +91,7 @@ export function renderMountainView(container) {
 
   if (newlyCompletedChallenges.length > 0) {
     const first = CHALLENGE_POOL.find((c) => c.id === newlyCompletedChallenges[0]);
-    showToast(`🏅 Испытание пройдено: ${first ? first.title : ""}`);
+    showToast(`Испытание пройдено: ${first ? first.title : ""}`, "medal");
   }
 
   if (viewedMonth === null) viewedMonth = todayParts();
@@ -165,7 +166,23 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
     displayStat(el, value, sameMonth);
   }
   const calendarSection = container.querySelector("#progress-calendar-section");
+  const oldRings = new Map([...calendarSection.querySelectorAll(".calendar-day[data-date-key]")].map(day => [
+    day.dataset.dateKey, day.querySelector(".calendar-day-ring-progress")?.getAttribute("stroke-dasharray") ?? null,
+  ]));
   calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
+  if (sameMonth && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    for (const day of calendarSection.querySelectorAll(".calendar-day[data-date-key]")) {
+      const ring = day.querySelector(".calendar-day-ring-progress");
+      const to = ring?.getAttribute("stroke-dasharray");
+      const from = oldRings.has(day.dataset.dateKey) && to ?
+        (oldRings.get(day.dataset.dateKey) ?? `0 ${to.split(" ")[1]}`) : null;
+      if (ring && from && from !== to && ring.animate) {
+        ring.animate([{strokeDasharray: from.split(" ").map(n => n + "px").join(" ")},
+          {strokeDasharray: to.split(" ").map(n => n + "px").join(" ")}],
+          {duration: 320, easing: "cubic-bezier(.2,.75,.25,1)"});
+      }
+    }
+  }
   wireProgressCalendar(container, stats);
 
   container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
@@ -205,7 +222,7 @@ function progressCalendarHtml(monthStats, year, month) {
     <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
-    <div class="cal-key"><span>◯ Всё</span><span>◔ Частично</span><span>○ Нет</span></div>
+    <div class="cal-key"><span>${uiIcon("ring-full")} Всё</span><span>${uiIcon("ring-partial")} Частично</span><span>${uiIcon("ring-empty")} Нет</span><span>${uiIcon("neutral")} Нет плана</span></div>
     <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.completedCount} из ${report.habitsCount} выполнено ›</button>
   `;
 }
@@ -216,7 +233,9 @@ function progressCellHtml(cell, dayResultByKey) {
   const classes = ["calendar-day"];
   if (cell.isToday) classes.push("is-today");
   if (result && result.counted) classes.push("is-done");
-  if (cell.isFuture || result?.neutral) classes.push("is-future");
+  if (cell.isFuture) classes.push("is-future");
+  const neutral = !cell.isFuture && result && result.habitsCount === 0;
+  if (neutral) classes.push("is-neutral");
   if (cell.dateKey === selectedDateKey) classes.push("is-selected");
 
   // Mini progress ring: only for a past-or-current day with something
@@ -231,7 +250,7 @@ function progressCellHtml(cell, dayResultByKey) {
 
   return `
     <div class="calendar-cell">
-      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}">
+      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${cell.day}: ${cell.isFuture ? "будущий день" : neutral ? "нет запланированных привычек" : result ? result.completedCount + " из " + result.habitsCount + " выполнено" : "нет данных"}">
         ${ring}
         <span class="calendar-day-value">${cell.day}</span>
       </button>
@@ -259,7 +278,7 @@ function wireProgressCalendar(container, stats) {
 function emptyTodayHtml(hasHistory) {
   return `
     <div class="empty-state card">
-      <span class="empty-emoji">🏔️</span>
+      <span class="empty-symbol">${uiIcon("mountain")}</span>
       <p>${hasHistory
         ? "Сегодня нет активных привычек. Управляйте ими на вкладке «Привычки»."
         : "Пока нет привычек. Добавьте первую на вкладке «Привычки», чтобы начать восхождение."}</p>
@@ -289,7 +308,7 @@ let baselineUpdateQueued = false;
 
 function todayListHtml(stats, tKey) {
   if (previouslyDoneForKey !== tKey) {
-    previouslyDoneToday = new Set();
+    previouslyDoneToday = null;
     previouslyDoneForKey = tKey;
   }
 
@@ -297,7 +316,7 @@ function todayListHtml(stats, tKey) {
   stats.perHabit.forEach(({ habit, entries }) => {
     if (isDayComplete(habit, entries[tKey])) currentDoneIds.add(habit.id);
   });
-  const justCompleted = new Set([...currentDoneIds].filter((id) => !previouslyDoneToday.has(id)));
+  const justCompleted = new Set([...currentDoneIds].filter((id) => previouslyDoneToday && !previouslyDoneToday.has(id)));
 
   pendingDoneIds = currentDoneIds;
   const keyAtSchedule = tKey;
@@ -323,7 +342,7 @@ function todayListHtml(stats, tKey) {
               <div class="today-item-name">${escapeHtml(habit.name)}</div>
               <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : "Отметьте сегодня"}</div>
             </div>
-            <button type="button" class="${checkClass}" data-action="toggle" aria-label="Отметить привычку" aria-pressed="${done}">${done ? "✓" : ""}</button>
+            <button type="button" class="${checkClass}" data-action="toggle" aria-label="Отметить привычку" aria-pressed="${done}">${done ? uiIcon("check") : ""}</button>
           </li>`;
       }
       return `
@@ -334,7 +353,7 @@ function todayListHtml(stats, tKey) {
             <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
           </div>
           <input class="today-item-input" type="number" min="0" inputmode="numeric" aria-label="Значение привычки" data-action="number" value="${value == null ? "" : getNumericTotal(value)}" placeholder="0" />
-          <button type="button" class="${checkClass}" data-action="toggle" aria-label="Изменить отметку" aria-pressed="${done}">${done ? "✓" : ""}</button>
+          <button type="button" class="${checkClass}" data-action="toggle" aria-label="Изменить отметку" aria-pressed="${done}">${done ? uiIcon("check") : ""}</button>
         </li>`;
     })
     .join("");

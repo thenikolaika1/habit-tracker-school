@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v56) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v57) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -221,6 +221,7 @@ async function checkTabBar(browser, base) {
               const box = (node) => { const { x, y, width, height, right, bottom } = node.getBoundingClientRect(); return { x, y, width, height, right, bottom }; };
               const nav = document.querySelector(".tabbar");
               return { nav: box(nav), inner: box(nav.firstElementChild), view: box(document.querySelector("#view-container")),
+                indicator: box(nav.querySelector(".tabbar-indicator > span")),
                 viewport: { width: innerWidth, height: innerHeight },
                 items: [...nav.querySelectorAll(".tab-item")].map((item) => {
                   const icon = item.querySelector(".tab-icon"), svg = icon.querySelector("svg"), label = item.lastElementChild;
@@ -238,6 +239,7 @@ async function checkTabBar(browser, base) {
             assert.ok(Math.abs(layout.inner.height - 66) <= 1, tag + " bar height");
             assert.ok(Math.abs(layout.nav.bottom - layout.inner.bottom - inset) <= 1, tag + " safe area");
             assert.ok(layout.view.bottom <= layout.nav.y + 1, tag + " no overlap");
+            assert.ok(await page.locator("#view-container").evaluate(el => el.scrollWidth <= el.clientWidth + 1), tag + " screen width");
             const first = layout.items[0];
             for (const i of layout.items) {
               assert.ok(i.item.width >= 44 && i.item.height >= 44, tag + " hit target");
@@ -247,7 +249,10 @@ async function checkTabBar(browser, base) {
               assert.ok(i.svg.height === 23 && i.svg.width === 23, tag + " icon size");
               assert.ok(Math.abs(i.svg.y - first.svg.y) <= 1 && Math.abs(i.label.y - first.label.y) <= 1, tag + " aligned icons and labels");
               assert.ok(Math.abs(i.svg.x + i.svg.width / 2 - i.item.x - i.item.width / 2) <= 1, tag + " horizontal centering");
-              assert.equal(i.iconBackground !== "rgba(0, 0, 0, 0)", i.current === "page", tag + " active icon highlight");
+              if (i.current === "page") {
+                assert.ok(Math.abs(layout.indicator.x - i.icon.x) <= 1 && Math.abs(layout.indicator.y - i.icon.y) <= 1, tag + " active indicator alignment");
+                assert.equal(layout.indicator.width, i.icon.width);
+              }
             }
           }
           if (width === 390 && inset === 34) {
@@ -261,6 +266,109 @@ async function checkTabBar(browser, base) {
       console.log(`PASS navigation ${width}px: both themes, safe-area 0/34px, all five tabs, labels and alignment`);
     } finally { await context.close(); }
   }
+}
+
+async function checkPolish(browser, base) {
+  const context = await browser.newContext({ ...devices["iPhone 13"], timezoneId:"UTC", reducedMotion:"no-preference" });
+  try {
+    const { page, errors } = await startPage(context, base);
+    const noBuiltInEmoji = async () => {
+      const text = await page.locator("body").innerText();
+      assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, "built-in emoji visible");
+    };
+    const closeModal = async () => { await page.getByRole("button", {name:"Закрыть",exact:true}).click(); await page.locator(".modal-sheet").waitFor({state:"detached"}); };
+    const navNode = await page.locator(".tabbar-indicator").elementHandle();
+    for (const theme of ["light","dark"]) {
+      await tab(page,"settings");
+      await page.locator(`#theme-picker button[data-value="${theme}"]`).click();
+      await page.locator("#default-unit-trigger").click();
+      assert.equal(await page.locator(".settings-dropdown-option .ui-icon").count(), 10);
+      await noBuiltInEmoji();
+      await page.locator('.settings-dropdown-option[data-value="минуты"]').click();
+      assert.equal(await page.locator(".settings-dropdown-trigger-label").innerText(), "минуты");
+      await tab(page,"habits");
+      await page.locator("#add-habit-fab").click();
+      await page.locator('#habit-type button[data-value="numeric"]').click();
+      assert.equal(await page.locator(".unit-picker-item .ui-icon").count(), 10);
+      await noBuiltInEmoji();
+      await capture(page,`polish-add-${theme}`);
+      await closeModal();
+      await page.locator('.habit-card[data-habit-id="vitamin"]').click();
+      await page.locator('.day-pill[data-date-key="2026-11-29"]').click();
+      assert.ok(await page.locator("#day-toggle .ui-icon").count());
+      await noBuiltInEmoji();
+      await capture(page,`polish-day-${theme}`);
+      await closeModal();
+      await tab(page,"progress");
+      const check = page.locator('.today-item[data-habit-id="vitamin"] button.today-check');
+      const initial = await check.getAttribute("aria-pressed");
+      await check.click();
+      assert.notEqual(await check.getAttribute("aria-pressed"), initial);
+      await check.click();
+      assert.equal(await check.getAttribute("aria-pressed"), initial);
+      await page.waitForFunction(() => !document.querySelector("#stat-points")?.getAnimations().length);
+      await page.locator('#progress-cal-grid .calendar-day[data-date-key="2026-11-29"]').click();
+      await page.getByRole("heading",{name:"Итоги дня"}).waitFor();
+      await noBuiltInEmoji();
+      await closeModal();
+      await tab(page,"challenges");
+      await page.locator(".challenge-card").first().click();
+      await page.locator(".modal-sheet").waitFor();
+      await noBuiltInEmoji();
+      await closeModal();
+      await tab(page,"achievements");
+      if (await page.locator(".locked-awards").count()) {
+        await page.locator(".locked-awards summary").click();
+        assert.ok(await page.locator(".locked-row .ui-icon").count());
+      }
+      await noBuiltInEmoji();
+      if (await page.locator(".achievement-tile").count()) {
+        await page.locator(".achievement-tile").first().click();
+        await page.locator(".modal-sheet").waitFor();
+        await noBuiltInEmoji();
+        await closeModal();
+      }
+    }
+    // The animated track is not recreated when navigating, nor on state changes.
+    assert.equal(await navNode.evaluate(node => node === document.querySelector(".tabbar-indicator")), true);
+    await tab(page,"habits");
+    await page.locator(".tab-item[href='#/habits'][aria-current='page']").waitFor();
+    await page.evaluate(async () => {
+      await Promise.all(document.querySelector(".tabbar-indicator").getAnimations().map(a => a.finished.catch(()=>{})));
+    });
+    const geometry = await page.evaluate(() => {
+      const a=document.querySelector(".tabbar-indicator > span").getBoundingClientRect();
+      const b=document.querySelector(".tab-item.is-active .tab-icon").getBoundingClientRect();
+      return [a.x-b.x,a.y-b.y];
+    });
+    assert.ok(geometry.every(n => Math.abs(n)<=1), "animated indicator settles at active icon");
+    const frameSample = await page.evaluate(() => new Promise(resolve => {
+      const frames=[]; let last=performance.now();
+      const sample=now=>{frames.push(now-last);last=now;if(frames.length<30)requestAnimationFrame(sample);else resolve(frames.slice(1));};
+      document.querySelector(".tab-item[href='#/progress']").click();
+      requestAnimationFrame(sample);
+    }));
+    const p95 = frameSample.slice().sort((a,b)=>a-b)[Math.floor(frameSample.length*.95)];
+    console.log("INFO 30-frame navigation sample, browser p95 interval:",p95.toFixed(1),"ms (not physical device benchmark)");
+    await tab(page,"habits");
+    await page.locator("#add-habit-fab").click();
+    await page.locator("#habit-name").fill("Моя привычка 🌱");
+    await page.locator('#habit-form button[type="submit"]').click();
+    await page.getByText("Моя привычка 🌱",{exact:true}).waitFor();
+    await page.reload();
+    assert.ok(await page.getByText("Моя привычка 🌱",{exact:true}).count(), "user emoji persists");
+    const stored = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
+    assert.equal(stored.habits.find(h=>h.id==="vitamin").icon,legacySave.habits[0].icon);
+    assert.deepEqual(stored.entries,legacySave.entries, "toggle round-trip preserves existing records");
+    await page.emulateMedia({reducedMotion:"reduce"});
+    assert.equal(await page.locator(".tabbar-indicator").evaluate(el=>getComputedStyle(el).transitionDuration), "0s");
+    await context.setOffline(true);
+    await page.reload();
+    const artwork = await page.evaluate(async()=> (await fetch("./assets/habits/medal_star.png")).ok);
+    assert.equal(artwork,true);
+    assert.deepEqual(errors,[]);
+    console.log("PASS polish: SVG units, both themes and dialogs, unlocked/locked awards, round-trip toggles, user emoji, persistent indicator, reduced motion, offline artwork");
+  } finally { await context.close(); }
 }
 
 async function checkIsolation(browser, base) {
@@ -287,7 +395,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v57"));
+    assert.ok(initial.names.includes("habit-tracker-school-v58"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -316,7 +424,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v5[1-6]$/);
+    assert.match(previousCache, /^habit-tracker-school-v5[1-7]$/);
     assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -327,7 +435,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await reloaded;
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(252, 250, 245)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v57"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v58"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
@@ -339,7 +447,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v57, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v58, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();
@@ -384,6 +492,7 @@ async function main() {
       ? await webkit.launch()
       : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
     await checkTabBar(browser, base);
+    await checkPolish(browser, base);
     await checkLifecycle(browser, base, { viewport: { width: 1440, height: 900 } }, "desktop");
     await checkLifecycle(browser, base, devices["iPhone 13"], "iphone");
     await checkIsolation(browser, base);

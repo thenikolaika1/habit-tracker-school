@@ -78,7 +78,7 @@ export function renderSettingsView(container) {
           <div class="settings-row-title">Напоминания</div>
           <div class="settings-row-desc">Приложение без сервера — фоновые пуш-напоминания недоступны, но можно включить локальное уведомление-подтверждение</div>
         </div>
-        <button type="button" class="settings-toggle ${settings.notificationsEnabled ? "is-on" : ""}" id="notifications-toggle" aria-pressed="${settings.notificationsEnabled}">
+        <button type="button" class="settings-toggle ${settings.notificationsEnabled ? "is-on" : ""}" id="notifications-toggle" aria-label="Напоминания" aria-pressed="${settings.notificationsEnabled}">
           <span class="settings-toggle-knob"></span>
         </button>
       </div>

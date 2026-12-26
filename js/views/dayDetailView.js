@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 import { setEntry } from "../state/entries.js";
 import { openModal } from "../components/modal.js";
 import { getNumericTotal } from "../logic/completion.js";
@@ -45,8 +46,8 @@ export function openDayDetail(habit, dateKey, currentValue) {
 function booleanBodyHtml(currentValue) {
   const done = currentValue === true;
   return `
-    <button type="button" class="check-toggle ${done ? "is-done" : ""}" id="day-toggle">
-      <span class="check-mark">${done ? "✅" : "⬜️"}</span>
+    <button type="button" class="check-toggle ${done ? "is-done" : ""}" id="day-toggle" aria-pressed="${done}">
+      <span class="check-mark">${uiIcon(done ? "full" : "empty")}</span>
       <span>${done ? "Выполнено" : "Отметить выполненным"}</span>
     </button>`;
 }
@@ -57,7 +58,8 @@ function wireBooleanDayDetail(sheet, close, habit, dateKey, currentValue) {
   toggle.addEventListener("click", () => {
     done = !done;
     toggle.classList.toggle("is-done", done);
-    toggle.querySelector(".check-mark").textContent = done ? "✅" : "⬜️";
+    toggle.setAttribute("aria-pressed", String(done));
+    toggle.querySelector(".check-mark").innerHTML = uiIcon(done ? "full" : "empty");
     toggle.querySelector("span:last-child").textContent = done ? "Выполнено" : "Отметить выполненным";
   });
   sheet.querySelector("#day-detail-save").addEventListener("click", () => {
@@ -125,7 +127,7 @@ function wireNumericDayDetail(sheet, close, habit, dateKey, currentValue) {
         <div class="set-row">
           <span class="set-row-label">Подход ${i + 1}</span>
           <input type="number" min="0" inputmode="numeric" class="set-row-input" data-index="${i}" value="${val}" />
-          <button type="button" class="set-row-remove" data-index="${i}" aria-label="Удалить подход ${i + 1}">✕</button>
+          <button type="button" class="set-row-remove" data-index="${i}" aria-label="Удалить подход ${i + 1}">${uiIcon("close")}</button>
         </div>`
       )
       .join("");

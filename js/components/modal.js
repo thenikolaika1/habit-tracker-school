@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 // Minimal reusable bottom-sheet modal. No dialog element dependency (wider
 // browser/PWA-webview compatibility) — just a fixed-position backdrop + sheet.
 
@@ -13,12 +14,16 @@ export function openModal({ title, bodyHtml, onMount, onClose }) {
   sheet.className = "modal-sheet";
   sheet.innerHTML = `
     <div class="modal-header">
-      <h2>${title}</h2>
-      <button type="button" class="modal-close" aria-label="Закрыть">✕</button>
+      <h2 id="modal-title"></h2>
+      <button type="button" class="modal-close" aria-label="Закрыть">${uiIcon("close")}</button>
     </div>
     <div class="modal-body">${bodyHtml}</div>
   `;
 
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  sheet.setAttribute("aria-labelledby", "modal-title");
+  sheet.querySelector("#modal-title").textContent = title;
   backdrop.appendChild(sheet);
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";

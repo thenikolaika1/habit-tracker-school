@@ -1,3 +1,4 @@
+import { achievementIcon, uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { CHALLENGE_POOL, DIFFICULTY_META, getCompletedChallengesMap, getIncompleteChallengesMap, getMedalForChallenge } from "../logic/challenges.js";
 import { ACHIEVEMENTS, getUnlockedMap } from "../logic/achievements.js";
@@ -45,16 +46,16 @@ export function renderAchievementsView(container) {
       <h3 class="section-heading">Особые достижения</h3>
       ${
         earnedAchievements.length === 0
-          ? `<div class="empty-state card"><p>Пока нет особых достижений — сложные долгосрочные цели (например, 100-дневный стрик) появятся здесь автоматически, как только будут выполнены.</p></div>`
+          ? `<div class="empty-state card"><span class="empty-symbol">${uiIcon("trophy")}</span><p>Пока нет особых достижений — сложные долгосрочные цели (например, 100-дневный стрик) появятся здесь автоматически, как только будут выполнены.</p></div>`
           : `<div class="achievements-list">${achievementCards}</div>`
       }
 
       ${locked.length ? `<details class="locked-awards"><summary>Ещё не получены · ${locked.length}</summary>
-        ${locked.map(a => `<div class="locked-row"><span aria-hidden="true">${a.icon}</span><div><strong>${a.title}</strong><p>${a.description}</p></div></div>`).join("")}</details>` : ""}
+        ${locked.map(a => `<div class="locked-row"><span aria-hidden="true">${achievementIcon(a.id)}</span><div><strong>${a.title}</strong><p>${a.description}</p></div></div>`).join("")}</details>` : ""}
       <h3 class="section-heading">Пройденные испытания</h3>
       ${
         passedChallenges.length === 0
-          ? `<div class="empty-state card"><p>Пока ни одно испытание не пройдено — загляните во вкладку «Испытания».</p></div>`
+          ? `<div class="empty-state card"><span class="empty-symbol">${uiIcon("medal")}</span><p>Пока ни одно испытание не пройдено — загляните во вкладку «Испытания».</p></div>`
           : `<div class="achievements-list">${challengeCards}</div>`
       }
 
@@ -91,7 +92,7 @@ function longTermTileHtml(a, info) {
   const date = formatShortDate(info.unlockedAt);
   return `
     <button type="button" class="achievement-tile" data-achievement-id="${a.id}">
-      <div class="achievement-tile-medal achievement-tile-medal--icon">${a.icon}</div>
+      <div class="achievement-tile-medal achievement-tile-medal--icon">${achievementIcon(a.id)}</div>
       <div class="achievement-tile-body">
         <div class="settings-row-title">${a.title}</div>
         <div class="settings-row-desc">Получено ${date}</div>
@@ -106,7 +107,7 @@ function openLongTermAchievementDetail(achievement, info) {
   openModal({
     title: achievement.title,
     bodyHtml: `
-      <div class="achievement-detail-medal achievement-detail-medal--icon">${achievement.icon}</div>
+      <div class="achievement-detail-medal achievement-detail-medal--icon">${achievementIcon(achievement.id)}</div>
       <p class="modal-message">${achievement.description}</p>
       <p class="modal-message"><span class="summary-value">Получено ${formatShortDate(info.unlockedAt)}</span></p>
     `,

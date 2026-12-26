@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
 import { habitDayFilter } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
@@ -49,7 +50,7 @@ export function openDaySummary(dateKey, perHabit) {
             <div class="today-item-name">${nameLabel}</div>
           </div>
           ${valueLabel ? `<span class="summary-value">${valueLabel}</span>` : ""}
-          <span class="today-check" aria-hidden="true">${done ? "✓" : ""}</span>
+          <span class="today-check" aria-hidden="true">${done ? uiIcon("check") : ""}</span>
         </li>`;
     })
     .join("");

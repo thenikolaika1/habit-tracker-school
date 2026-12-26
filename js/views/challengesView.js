@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges, isChallengeDoneThisMonth, getChallengeProgress, getMedalForChallenge } from "../logic/challenges.js";
 import { todayParts, monthKey, monthLabel } from "../logic/dateUtils.js";
@@ -10,7 +11,7 @@ export function renderChallengesView(container) {
 
   if (newlyCompletedChallenges.length > 0) {
     const first = CHALLENGE_POOL.find((c) => c.id === newlyCompletedChallenges[0]);
-    showToast(`🏅 Испытание пройдено: ${first ? first.title : ""}`);
+    showToast(`Испытание пройдено: ${first ? first.title : ""}`, "medal");
   }
 
   const t = todayParts();
@@ -46,6 +47,7 @@ export function renderChallengesView(container) {
       const challenge = active.find((c) => c.id === card.dataset.challengeId);
       if (challenge) openChallengeDetail(challenge, isChallengeDoneThisMonth(challenge.id, currentMonthKey), monthStats);
     });
+    card.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); card.click(); } });
   });
 }
 
@@ -79,9 +81,10 @@ function openChallengeDetail(challenge, done, monthStats) {
     title: challenge.title,
     bodyHtml: `
       <p class="modal-message">${challenge.description}</p>
+      ${done ? `<span class="empty-symbol">${uiIcon("medal")}</span>` : ""}
       <p class="modal-message">${
         done
-          ? "🏅 Это испытание уже пройдено в этом месяце — оно сохранено в разделе «Достижения»."
+          ? "Это испытание уже пройдено в этом месяце — оно сохранено в разделе «Достижения»."
           : `Выполняйте привычки в течение месяца — испытание засчитается автоматически, как только условие выполнится. Текущий прогресс: ${pct}%.`
       }</p>
     `,

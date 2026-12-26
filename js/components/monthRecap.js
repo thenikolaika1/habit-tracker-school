@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 // A once-per-month check: if the app is opened for the first time in a new
 // calendar month, show a recap of how far up last month's mountain the
 // user got before the mountain visually resets to 0% for the new month.
@@ -45,12 +46,13 @@ function showRecap(year, month, progress) {
   const reachedSummit = progress >= 1;
 
   const resultLine = reachedSummit
-    ? "🚩 Вершина покорена! Отличная стабильность весь месяц."
+    ? "Вершина покорена! Отличная стабильность весь месяц."
     : `Вы поднялись до этапа «${stage.label}». В этот раз до вершины не хватило — но гора уже ждёт нового восхождения.`;
 
   openModal({
     title: `Итоги месяца: ${monthLabel(year, month)}`,
     bodyHtml: `
+      ${reachedSummit ? `<span class="empty-symbol">${uiIcon("flag")}</span>` : ""}
       <p class="month-recap-pct">${pct}%</p>
       <p class="modal-message">${resultLine}</p>
       <p class="modal-message">Новый месяц — новая гора: прогресс обнулился, восхождение начинается заново.</p>

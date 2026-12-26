@@ -1,5 +1,5 @@
 import { subscribe, loadState } from "./state/storage.js";
-import { renderTabBar } from "./components/tabBar.js";
+import { updateTabBar } from "./components/tabBar.js";
 import { renderMountainView } from "./views/mountainView.js";
 import { renderHabitsView } from "./views/habitsView.js";
 import { renderCalendarView } from "./views/calendarView.js";
@@ -34,15 +34,28 @@ function parseRoute(hash) {
 // fires on every state change, most of which don't change the route).
 let lastRouteKey = null;
 let viewTransitionTimer = null;
+let themeTransitionTimer;
+let lastTheme;
 
 function render() {
-  applyTheme(loadState());
+  const state = loadState();
+  const selection = state.meta.settings.theme;
+  const theme = selection === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : selection;
+  if (lastTheme !== undefined && lastTheme !== theme &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const root = document.documentElement;
+    root.classList.add("theme-changing");
+    clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = setTimeout(() => root.classList.remove("theme-changing"), 240);
+  }
+  applyTheme(state);
+  lastTheme = theme;
 
   const hash = location.hash || "#/progress";
   const route = parseRoute(hash);
   const routeKey = route.name + (route.habitId || "");
 
-  tabbarContainer.innerHTML = renderTabBar(hash.startsWith("#") ? hash : `#${hash}`);
+  updateTabBar(tabbarContainer, hash.startsWith("#") ? hash : `#${hash}`);
 
   switch (route.name) {
     case "challenges":

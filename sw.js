@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "habit-tracker-school-v";
-const CACHE_NAME = `${CACHE_PREFIX}57`;
+const CACHE_NAME = `${CACHE_PREFIX}58`;
 
 const APP_SHELL = [
   "./",
@@ -13,8 +13,10 @@ const APP_SHELL = [
   "./css/illustrations.css",
   "./css/onboarding.css",
   "./css/celebration.css",
+  "./css/polish.css",
   "./js/app.js",
   "./js/illustrations.js",
+  "./js/uiIcons.js",
   "./js/mountainSvg.js",
   "./js/state/storage.js",
   "./js/state/habits.js",
@@ -46,6 +48,25 @@ const APP_SHELL = [
   "./js/components/onboarding.js",
   "./js/components/summitCelebration.js",
   "./js/components/toast.js",
+  "./assets/habits/achievements_banner.jpg",
+  "./assets/habits/chtenie.png",
+  "./assets/habits/finance.png",
+  "./assets/habits/flame_icon.png",
+  "./assets/habits/health.png",
+  "./assets/habits/home.png",
+  "./assets/habits/learning.png",
+  "./assets/habits/medal_crown.png",
+  "./assets/habits/medal_lightning.png",
+  "./assets/habits/medal_shield.png",
+  "./assets/habits/medal_star.png",
+  "./assets/habits/medal_trophy.png",
+  "./assets/habits/meditaciya.png",
+  "./assets/habits/otzhimaniya.png",
+  "./assets/habits/pit_vodu.png",
+  "./assets/habits/productivity.png",
+  "./assets/habits/progulka.png",
+  "./assets/habits/relationships.png",
+  "./assets/habits/son.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-512-maskable.png",

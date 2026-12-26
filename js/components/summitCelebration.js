@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 // Fullscreen confetti celebration for reaching 100% mountain progress —
 // once per calendar month, regardless of which screen the triggering
 // action happened on. Checked unconditionally at the end of every
@@ -68,7 +69,7 @@ function showCelebration() {
     <div class="summit-celebration">
       <div class="summit-confetti">${confettiPiecesHtml()}</div>
       <div class="summit-celebration-content">
-        <p class="summit-celebration-emoji">🏔️</p>
+        <div class="summit-emblem">${uiIcon("mountain")}</div>
         <h2 class="summit-celebration-title">Вершина покорена!</h2>
         <p class="summit-celebration-subtitle">Гора этого месяца пройдена на 100% — невероятная стабильность!</p>
         <button type="button" class="summit-celebration-btn" id="summit-celebration-ok">Отлично!</button>

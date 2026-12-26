@@ -1,3 +1,4 @@
+import { uiIcon } from "../uiIcons.js";
 import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
@@ -45,7 +46,7 @@ export function renderHabitsView(container) {
       <h3 class="section-heading">Популярные привычки</h3>
       <div class="popular-habits-row">${popularHabitsHtml()}</div>
     </section>
-    <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">+</button>
+    <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">${uiIcon("plus")}</button>
   `;
 
   wireHabitsList(container);
@@ -128,6 +129,7 @@ function wireHabitsList(container) {
 function emptyStateHtml(hasCompleted) {
   return `
     <div class="empty-state card">
+      <span class="empty-symbol">${uiIcon("mountain")}</span>
       <p>${hasCompleted
         ? "Активных привычек нет. Добавьте новую или продолжите завершённую."
         : "Привычек пока нет. Нажмите «+», чтобы добавить первую — простую (галочка) или числовую."}</p>
@@ -139,7 +141,7 @@ function popularHabitsHtml() {
     (p, i) => `
       <button type="button" class="popular-habit-card" data-index="${i}">
         ${heroIllustrationForHabit(p)}
-        <span class="popular-habit-card-plus" aria-hidden="true">+</span>
+        <span class="popular-habit-card-plus" aria-hidden="true">${uiIcon("plus")}</span>
         <span class="popular-habit-card-scrim">
           <span class="popular-habit-card-name">${escapeHtml(p.name)}</span>
         </span>
@@ -190,8 +192,8 @@ function habitFormHtml(habit) {
       <div class="field">
         <label>Тип привычки</label>
         <div class="segmented" id="habit-type">
-          <button type="button" data-value="boolean" class="${type === "boolean" ? "is-active" : ""}">Простая ✓</button>
-          <button type="button" data-value="numeric" class="${type === "numeric" ? "is-active" : ""}">Числовая #</button>
+          <button type="button" data-value="boolean" class="${type === "boolean" ? "is-active" : ""}">${uiIcon("check")} Простая</button>
+          <button type="button" data-value="numeric" class="${type === "numeric" ? "is-active" : ""}">${uiIcon("hash")} Числовая</button>
         </div>
       </div>
       <div class="field" id="habit-unit-field" style="display:${type === "numeric" ? "block" : "none"}">
