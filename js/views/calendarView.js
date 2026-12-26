@@ -2,7 +2,7 @@ import { getHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
-import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts, completedOn, habitBreakFilter, earliestRelevantDateKey } from "../logic/dateUtils.js";
+import { buildMonthGrid, monthLabel, prevMonth, nextMonth, todayParts, completedOn, habitBreakFilter, earliestRelevantDateKey, isGlobalPauseDay } from "../logic/dateUtils.js";
 import { renderMonthSummary } from "../components/monthSummary.js";
 import { openDayDetail } from "./dayDetailView.js";
 import { heroIllustrationForHabit, wirePhotoFallback, statusRing } from "../illustrations.js";
@@ -80,7 +80,7 @@ export function renderCalendarView(container, { habitId }) {
       <div class="day-pill-list" id="day-pill-list" data-habit-id="${habitId}">
         ${days.map((cell) => {
           const locked = cell.isFuture || cell.isTooOld || cell.dateKey < firstDate ||
-            habit.deletedAt || completed || isOnBreak(cell.dateKey);
+            habit.deletedAt || completed || isOnBreak(cell.dateKey) || isGlobalPauseDay(habit.globalPauses,cell.dateKey);
           return dayPillHtml(habit, entries, cell, locked);
         }).join("")}
       </div>
@@ -112,6 +112,8 @@ function dayPillHtml(habit, entries, cell, locked) {
   if (cell.isToday) classes.push("is-today");
   if (locked) classes.push("is-locked");
   if (done) classes.push("is-done");
+  const paused = isGlobalPauseDay(habit.globalPauses,cell.dateKey);
+  if (paused) classes.push("is-paused");
 
   // Built from the y/m/d numbers, not new Date(cell.dateKey) — parsing an
   // "YYYY-MM-DD" string is UTC per spec and can roll the weekday over in
@@ -137,7 +139,7 @@ function dayPillHtml(habit, entries, cell, locked) {
         <span class="day-pill-daynum">${cell.day}</span>
         <span class="day-pill-weekday">${weekday}</span>
       </span>
-      <span class="day-pill-body">${valueLabel}</span>
+      <span class="day-pill-body">${paused ? "Пауза" : valueLabel}</span>
       <span class="day-pill-status">${statusRing({ state: ringState, size: 36, muted: ringMuted })}</span>
     </button>`;
 }

@@ -5,7 +5,7 @@
 import { addDaysToKey, dateKeyFromDate, EDITABLE_WINDOW_DAYS, todayKey } from "../logic/dateUtils.js";
 
 export const STORAGE_KEY = "habit-tracker-school:v1";
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,6 +17,7 @@ function emptyState() {
     entries: {},
     meta: {
       firstAscentStart: null,
+      globalPauses: [],
       unlockedAchievements: {},
       completedChallenges: {},
       incompleteChallenges: {},
@@ -78,6 +79,21 @@ function migrateCompletionBreaks(value) {
   return breaks;
 }
 
+export function migrateGlobalPauses(value) {
+  const periods = [];
+  const valid = key => typeof key === "string" && DATE_KEY.test(key) &&
+    dateKeyFromDate(new Date(Number(key.slice(0,4)), Number(key.slice(5,7))-1, Number(key.slice(8,10)))) === key;
+  if (!Array.isArray(value)) return periods;
+  for (const period of value) {
+    if (!period || !valid(period.startedOn) ||
+        (period.resumedOn !== null && (!valid(period.resumedOn) || period.resumedOn < period.startedOn))) continue;
+    const last = periods.at(-1);
+    if (last && (last.resumedOn === null || period.startedOn < last.resumedOn)) continue;
+    if (period.startedOn !== period.resumedOn) periods.push({startedOn: period.startedOn, resumedOn: period.resumedOn});
+  }
+  return periods;
+}
+
 export function migrate(raw) {
   // Manual, defensive migration — every field is individually type-checked
   // so older data (missing fields this version added) still loads cleanly
@@ -93,6 +109,7 @@ export function migrate(raw) {
   }
   if (raw.entries && typeof raw.entries === "object") state.entries = raw.entries;
   if (raw.meta && typeof raw.meta === "object") {
+    state.meta.globalPauses = migrateGlobalPauses(raw.meta.globalPauses);
     state.meta.unlockedAchievements =
       raw.meta.unlockedAchievements && typeof raw.meta.unlockedAchievements === "object"
         ? raw.meta.unlockedAchievements

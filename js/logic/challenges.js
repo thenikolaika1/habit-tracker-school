@@ -38,8 +38,8 @@ export const CHALLENGE_POOL = [
     },
     icon: "🚀",
     difficulty: "easy",
-    check: (m) => m.startDays.length > 0 && m.startDays.every((d) => d.counted),
-    progress: (m) => m.startDays.filter((d) => d.counted).length / m.startDays.length,
+    check: (m) => m.startDays.length > 0 && m.startDays.length >= (m.startRequired ?? m.startDays.length) && m.startDays.every((d) => d.counted),
+    progress: (m) => m.startDays.filter((d) => d.counted).length / Math.max(1,m.startRequired ?? m.startDays.length),
   },
   {
     id: "warm_up",
@@ -65,8 +65,8 @@ export const CHALLENGE_POOL = [
     description: "Прогресс горы в этом месяце — не меньше 33%",
     icon: "🥾",
     difficulty: "medium",
-    check: (m) => m.progress >= 0.33,
-    progress: (m) => m.progress / 0.33,
+    check: (m) => (m.rewardProgress ?? m.progress) >= 0.33,
+    progress: (m) => (m.rewardProgress ?? m.progress) / 0.33,
   },
   {
     id: "climb_half",
@@ -74,8 +74,8 @@ export const CHALLENGE_POOL = [
     description: "Прогресс горы в этом месяце — не меньше 50%",
     icon: "🏔️",
     difficulty: "medium",
-    check: (m) => m.progress >= 0.5,
-    progress: (m) => m.progress / 0.5,
+    check: (m) => (m.rewardProgress ?? m.progress) >= 0.5,
+    progress: (m) => (m.rewardProgress ?? m.progress) / 0.5,
   },
   {
     id: "climb_summit",
@@ -83,8 +83,8 @@ export const CHALLENGE_POOL = [
     description: "Прогресс горы в этом месяце достиг 100%",
     icon: "🚩",
     difficulty: "hard",
-    check: (m) => m.progress >= 1,
-    progress: (m) => m.progress,
+    check: (m) => (m.rewardProgress ?? m.progress) >= 1,
+    progress: (m) => m.rewardProgress ?? m.progress,
   },
   {
     id: "mark_collector",
@@ -128,8 +128,8 @@ export const CHALLENGE_POOL = [
     description: "Все привычки выполнены каждый день месяца — без единого пропуска",
     icon: "💎",
     difficulty: "hard",
-    check: (m) => m.days.some((d) => d.perfect) && m.days.every((d) => d.perfect || d.neutral),
-    progress: (m) => m.days.filter((d) => d.perfect).length / m.days.filter((d) => !d.neutral).length,
+    check: (m) => !m.trailingPauses && m.days.some((d) => d.perfect) && m.days.every((d) => d.perfect || d.neutral),
+    progress: (m) => m.days.filter((d) => d.perfect).length / Math.max(1,m.days.filter((d) => !d.neutral).length + (m.trailingPauses ?? 0)),
   },
 ];
 

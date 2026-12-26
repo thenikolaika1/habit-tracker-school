@@ -1,6 +1,7 @@
 import { uiIcon } from "../uiIcons.js";
 import { isDayComplete, getNumericTotal } from "../logic/completion.js";
-import { habitDayFilter } from "../logic/dateUtils.js";
+import { loadState } from "../state/storage.js";
+import { habitDayFilter, isGlobalPauseDay } from "../logic/dateUtils.js";
 import { openModal } from "../components/modal.js";
 import { todayAvatarIcon } from "../illustrations.js";
 
@@ -58,7 +59,7 @@ export function openDaySummary(dateKey, perHabit) {
   openModal({
     title: "Итоги дня",
     bodyHtml: `
-      <p class="day-detail-date">${formatDateLong(dateKey)}</p>
+      <p class="day-detail-date">${formatDateLong(dateKey)}</p>${isGlobalPauseDay(loadState().meta.globalPauses,dateKey) ? '<div class="pause-banner">'+uiIcon("pause")+'<p>День паузы — не учитывается в плане.</p></div>' : ""}
       <ul class="today-list">${rows || `<li class="empty-state"><p>Нет активных привычек.</p></li>`}</ul>
     `,
   });

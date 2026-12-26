@@ -33,6 +33,8 @@ const paths = {
   "ring-full": '<circle cx="12" cy="12" r="9" stroke-width="2.6"/>',
   "ring-partial": '<circle cx="12" cy="12" r="9" stroke-opacity=".25"/><path d="M12 3a9 9 0 0 1 0 18" stroke-width="2.6"/>',
   "ring-empty": '<circle cx="12" cy="12" r="9" stroke-opacity=".4"/>',
+  pause: '<path d="M9 5v14m6-14v14" stroke-width="3"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   neutral: '<path d="M7 12h10"/>',
 };
 export function uiIcon(name, extra = "") {

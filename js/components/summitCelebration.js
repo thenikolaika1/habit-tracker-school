@@ -15,7 +15,7 @@ import { uiIcon } from "../uiIcons.js";
 import { loadState, saveState } from "../state/storage.js";
 import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
-import { computeMonthMountainProgress } from "../logic/progress.js";
+import { computeMonthStats } from "../logic/progress.js";
 import { todayParts, monthKey } from "../logic/dateUtils.js";
 
 const AUTO_DISMISS_MS = 6000;
@@ -45,7 +45,7 @@ export function checkSummitCelebration() {
   if (state.meta.summitCelebrationShownMonth === currentKey) return;
 
   const entriesByHabit = getEntriesByHabit(habits);
-  const progress = computeMonthMountainProgress(t.year, t.month, habits, entriesByHabit, state.meta.firstAscentStart);
+  const progress = computeMonthStats(t.year, t.month, habits, entriesByHabit, state.meta.firstAscentStart).rewardProgress;
   if (progress < 1) return;
 
   // Persisted BEFORE showCelebration() runs: saveState() below

@@ -1,3 +1,4 @@
+import { animateCount } from "../components/animatedCount.js";
 import { achievementIcon, uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { CHALLENGE_POOL, DIFFICULTY_META, getCompletedChallengesMap, getIncompleteChallengesMap, getMedalForChallenge } from "../logic/challenges.js";
@@ -24,7 +25,7 @@ export function renderAchievementsView(container) {
   // below — so they get their own section, in ACHIEVEMENTS' own declared
   // order (easiest first, "Покоритель вершины" last).
   const earnedAchievements = ACHIEVEMENTS.filter((a) => unlockedAchievements[a.id]);
-  const achievementCards = earnedAchievements.map((a) => longTermTileHtml(a, unlockedAchievements[a.id])).join("");
+  const achievementCards = ACHIEVEMENTS.map((a) => longTermTileHtml(a, unlockedAchievements[a.id])).join("");
 
   const passedChallenges = CHALLENGE_POOL.filter((c) => completedChallenges[c.id]);
   const challengeCards = passedChallenges.map((c) => achievementTileHtml(c, completedChallenges[c.id])).join("");
@@ -33,7 +34,6 @@ export function renderAchievementsView(container) {
   // actually ended without completing (see archiveEndedMonthChallenges()) —
   // never for one still running in the current month, which belongs on
   // the Испытания screen instead, not here.
-  const locked = ACHIEVEMENTS.filter(a => !unlockedAchievements[a.id]);
   const unfinishedChallenges = CHALLENGE_POOL.filter((c) => incompleteChallenges[c.id]);
   const unfinishedCards = unfinishedChallenges.map((c) => incompleteCardHtml(c, incompleteChallenges[c.id])).join("");
 
@@ -43,15 +43,9 @@ export function renderAchievementsView(container) {
         <h1>Достижения</h1>
       </div>
 
+      <div class="award-summary"><div class="award-count"><span class="summary-emblem">${uiIcon("trophy")}</span><div><strong data-count="awards">${earnedAchievements.length+passedChallenges.length}</strong><small>Наград в коллекции</small></div></div><div class="award-breakdown"><div><b>${earnedAchievements.length}</b> Особых</div><div><b>${passedChallenges.length}</b> Испытаний</div></div></div>
       <h3 class="section-heading">Особые достижения</h3>
-      ${
-        earnedAchievements.length === 0
-          ? `<div class="empty-state card"><span class="empty-symbol">${uiIcon("trophy")}</span><p>Пока нет особых достижений — сложные долгосрочные цели (например, 100-дневный стрик) появятся здесь автоматически, как только будут выполнены.</p></div>`
-          : `<div class="achievements-list">${achievementCards}</div>`
-      }
-
-      ${locked.length ? `<details class="locked-awards"><summary>Ещё не получены · ${locked.length}</summary>
-        ${locked.map(a => `<div class="locked-row"><span aria-hidden="true">${achievementIcon(a.id)}</span><div><strong>${a.title}</strong><p>${a.description}</p></div></div>`).join("")}</details>` : ""}
+      <div class="award-grid">${achievementCards}</div>
       <h3 class="section-heading">Пройденные испытания</h3>
       ${
         passedChallenges.length === 0
@@ -68,12 +62,13 @@ export function renderAchievementsView(container) {
     </section>
   `;
 
+  animateCount(container.querySelector("[data-count=awards]"),"awards",earnedAchievements.length+passedChallenges.length);
   wirePhotoFallback(container);
 
   container.querySelectorAll(".achievement-tile[data-achievement-id]").forEach((tile) => {
     const achievement = ACHIEVEMENTS.find((a) => a.id === tile.dataset.achievementId);
     const info = unlockedAchievements[tile.dataset.achievementId];
-    if (achievement && info) tile.addEventListener("click", () => openLongTermAchievementDetail(achievement, info));
+    if (achievement) tile.addEventListener("click", () => openLongTermAchievementDetail(achievement, info));
   });
 
   container.querySelectorAll(".achievement-tile[data-challenge-id]").forEach((tile) => {
@@ -89,13 +84,13 @@ export function renderAchievementsView(container) {
  * (.achievement-tile-medal--icon) rather than challengeHeroForId()'s
  * photo/SVG, since these aren't tied to any month's medal rotation. */
 function longTermTileHtml(a, info) {
-  const date = formatShortDate(info.unlockedAt);
+  const date = info ? formatShortDate(info.unlockedAt) : "";
   return `
-    <button type="button" class="achievement-tile" data-achievement-id="${a.id}">
-      <div class="achievement-tile-medal achievement-tile-medal--icon">${achievementIcon(a.id)}</div>
+    <button type="button" class="achievement-tile award-tile ${info?"":"is-locked"}" data-achievement-id="${a.id}">
+      <div class="achievement-tile-medal achievement-tile-medal--icon">${achievementIcon(a.id)}${info?"":uiIcon("lock","award-lock")}</div>
       <div class="achievement-tile-body">
         <div class="settings-row-title">${a.title}</div>
-        <div class="settings-row-desc">Получено ${date}</div>
+        <div class="settings-row-desc">${info?"Получено "+date:"Не получено"}</div>
       </div>
     </button>`;
 }
@@ -109,7 +104,7 @@ function openLongTermAchievementDetail(achievement, info) {
     bodyHtml: `
       <div class="achievement-detail-medal achievement-detail-medal--icon">${achievementIcon(achievement.id)}</div>
       <p class="modal-message">${achievement.description}</p>
-      <p class="modal-message"><span class="summary-value">Получено ${formatShortDate(info.unlockedAt)}</span></p>
+      <p class="modal-message"><span class="summary-value">${info?"Получено "+formatShortDate(info.unlockedAt):"Ещё не получено"}</span></p>
     `,
   });
 }

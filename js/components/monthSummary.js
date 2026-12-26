@@ -67,10 +67,10 @@ export function renderAllHabitsMonthSummary(perHabit, year, month) {
       const planned = allKeysInMonth(year, month).filter(habitDayFilter(habit, entries));
       const done = planned.filter(key => isDayComplete(habit, entries[key])).length;
       return `
-        <li class="month-habits-summary-row">
+        <li class="month-habits-summary-row" data-habit-key="${encodeURIComponent(habit.id)}">
           ${todayAvatarIcon(habit)}
           <span class="month-habits-summary-name">${escapeHtml(habit.name)}${habit.deletedAt ? " (удалена)" : completedOn(habit) ? " (завершена)" : ""}</span>
-          <span class="month-habits-summary-value">${habit.type === "numeric" ? escapeHtml(valueText)+" · " : ""}${done} из ${planned.length} дней</span><progress aria-label="Выполнение за месяц" max="${planned.length}" value="${done}"></progress>
+          <span class="month-habits-summary-value">${habit.type === "numeric" ? escapeHtml(valueText)+" · " : ""}${done} из ${planned.length} дней</span><div class="monthly-track daily-track" role="progressbar" aria-label="Выполнение за месяц" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(100*done/planned.length)}"><span style="transform:scaleX(${done/planned.length})"></span></div>
         </li>`;
     })
     .filter(Boolean)

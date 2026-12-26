@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v57) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v58) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -135,7 +135,8 @@ async function checkLifecycle(browser, base, profile, label) {
     await row.getByRole("button", { name: "Продолжить" }).click();
     const card = page.locator('.habit-card[data-habit-id="vitamin"]');
     assert.doesNotMatch(await card.innerText(), /🔥/);
-    await card.click();
+    if (await card.locator(".habit-expand").getAttribute("aria-expanded") !== "true") await card.locator(".habit-expand").click();
+    await card.locator(".habit-detail-link").click();
     await page.getByRole("heading", { name: "Курс витаминов" }).waitFor();
     // The calendar remembers the last viewed month for this habit.
     if (!(await page.locator('.day-pill[data-date-key="2026-12-03"]').count())) {
@@ -293,7 +294,8 @@ async function checkPolish(browser, base) {
       await noBuiltInEmoji();
       await capture(page,`polish-add-${theme}`);
       await closeModal();
-      await page.locator('.habit-card[data-habit-id="vitamin"]').click();
+      if (await page.locator('.habit-card[data-habit-id="vitamin"] .habit-expand').getAttribute("aria-expanded") !== "true") await page.locator('.habit-card[data-habit-id="vitamin"] .habit-expand').click();
+      await page.locator('.habit-card[data-habit-id="vitamin"] .habit-detail-link').click();
       await page.locator('.day-pill[data-date-key="2026-11-29"]').click();
       assert.ok(await page.locator("#day-toggle .ui-icon").count());
       await noBuiltInEmoji();
@@ -395,7 +397,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v58"));
+    assert.ok(initial.names.includes("habit-tracker-school-v59"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -424,7 +426,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v5[1-7]$/);
+    assert.match(previousCache, /^habit-tracker-school-v5[1-8]$/);
     assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -435,7 +437,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await reloaded;
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(252, 250, 245)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v58"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v59"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
@@ -447,7 +449,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v58, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v59, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();

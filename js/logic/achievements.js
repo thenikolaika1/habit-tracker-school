@@ -31,7 +31,7 @@ export const ACHIEVEMENTS = [
     title: "Идеальный день",
     description: "Все привычки выполнены в один день (от 3 привычек)",
     icon: "⭐",
-    check: (s) => s.activeHabits.length >= 3 && s.overallCurrentStreak >= 1,
+    check: (s) => s.perfectWithThree ?? (s.activeHabits.length >= 3 && s.overallCurrentStreak >= 1),
   },
   {
     id: "combo_week",

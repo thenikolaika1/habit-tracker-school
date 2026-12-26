@@ -1,3 +1,4 @@
+import { animateCount } from "../components/animatedCount.js";
 import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { CHALLENGE_POOL, DIFFICULTY_META, DIFFICULTY_RANK, pickMonthlyChallenges, isChallengeDoneThisMonth, getChallengeProgress, getMedalForChallenge } from "../logic/challenges.js";
@@ -34,12 +35,14 @@ export function renderChallengesView(container) {
         </div>
       </div>
 
+      <div class="expedition-summary"><div class="summary-emblem">${uiIcon("medal")}</div><div><strong data-count="challenges">${active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length} из ${active.length}</strong><small>Испытаний месяца пройдено</small></div><div class="summary-track" aria-hidden="true"><span style="width:${100*active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length/active.length}%"></span></div></div>
       <div class="challenge-list">
         ${active.map((c) => challengeCardHtml(c, isChallengeDoneThisMonth(c.id, currentMonthKey), monthStats, currentMonthKey)).join("")}
       </div>
     </section>
   `;
 
+  animateCount(container.querySelector("[data-count=challenges]"),"challenges:"+currentMonthKey,active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length," из "+active.length);
   wirePhotoFallback(container);
 
   container.querySelectorAll(".challenge-card").forEach((card) => {
@@ -54,23 +57,22 @@ export function renderChallengesView(container) {
 // Mountain milestones display actual ascent, not the fraction of the milestone.
 function displayProgress(challenge, monthStats) {
   return ["climb_third", "climb_half"].includes(challenge.id)
-    ? monthStats.progress
+    ? (monthStats.rewardProgress ?? monthStats.progress)
     : getChallengeProgress(challenge, monthStats);
 }
 
 function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
   const pct = done ? 1 : displayProgress(challenge, monthStats);
   const diff = DIFFICULTY_META[challenge.difficulty];
+  const pctLabel = Math.round(pct*100);
   return `
-    <div class="challenge-card media-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
+    <div class="challenge-card media-card expedition-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
       <div class="challenge-card-art" aria-hidden="true">${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, activeMonthKey))}</div>
-      <span class="media-card-badge">${challengeProgressBadge({ pct, done })}</span>
-      <span class="media-card-badge media-card-badge--left challenge-difficulty-badge ${diff.className}">
-        <span class="challenge-difficulty-dot"></span>${diff.label}
-      </span>
-      <div class="media-card-scrim">
+      <div class="challenge-main">
+        <div class="challenge-top"><span class="difficulty-label ${diff.className}"><span></span>${diff.label}</span>${done ? '<span class="challenge-earned">'+uiIcon("check")+' Пройдено</span>' : uiIcon("chevron")}</div>
         <div class="media-card-title">${challenge.title}</div>
         <div class="media-card-meta">${challenge.description}</div>
+        <div class="challenge-progress"><div class="summary-track" role="progressbar" aria-label="Прогресс испытания" aria-valuenow="${pctLabel}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pctLabel}%"></span></div><b>${pctLabel}%</b></div>
       </div>
     </div>`;
 }

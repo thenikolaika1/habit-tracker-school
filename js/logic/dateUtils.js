@@ -161,7 +161,7 @@ export function habitDayFilter(habit, entries) {
   const last = habit.deletedAt ? dateKeyFromDate(new Date(habit.deletedAt)) : null;
   const pauses = Array.isArray(habit.deletionGaps) ? habit.deletionGaps : [];
   const isOnBreak = habitBreakFilter(habit);
-  return (key) => key >= first && (!last || key <= last) &&
+  return (key) => key >= first && (!last || key <= last) && !isGlobalPauseDay(habit.globalPauses, key) &&
     (entries[key] !== undefined ||
       (!isOnBreak(key) && !pauses.some((gap) => gap && gap.after < key && key < gap.before)));
 }
@@ -172,4 +172,10 @@ export function allKeysInMonth(year, month) {
   const keys = [];
   for (let day = 1; day <= total; day++) keys.push(formatDateKey(year, month, day));
   return keys;
+}
+
+/** Whole local calendar days strictly between the start/resume boundary days.
+ * Open pauses exclude only days that have arrived, never future plans. */
+export function isGlobalPauseDay(periods, key, asOf = todayKey()) {
+  return key <= asOf && (periods ?? []).some(p => p.startedOn < key && (p.resumedOn === null || key < p.resumedOn));
 }

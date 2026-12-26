@@ -1,3 +1,5 @@
+import { pauseStatus, changeGlobalPause } from "../state/pause.js";
+import { uiIcon } from "../uiIcons.js";
 import { loadState, saveState, migrate, STORAGE_KEY } from "../state/storage.js";
 import { getHabits, restoreHabit, deleteHabitPermanently } from "../state/habits.js";
 import { openConfirm } from "../components/modal.js";
@@ -16,6 +18,7 @@ function updateSettings(patch) {
 
 export function renderSettingsView(container) {
   const { settings } = loadState().meta;
+  const pause = pauseStatus();
   // Most recently deleted first — deleteHabit() (state/habits.js) only
   // sets deletedAt, the entries/habit object itself are untouched, so
   // there's always a real record to show here for as long as the habit
@@ -25,11 +28,12 @@ export function renderSettingsView(container) {
     .sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 
   container.innerHTML = `
-    <section class="view">
+    <section class="view settings-view">
       <div class="view-header">
         <h1>Настройки</h1>
       </div>
 
+      <div class="settings-intro"><span class="settings-emblem">${uiIcon("mountain")}</span><div><strong>Habit Mountain</strong><small>Личный трекер · данные на устройстве</small></div></div>
       <h3 class="section-heading">Оформление</h3>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconTheme()}</span>
@@ -37,7 +41,8 @@ export function renderSettingsView(container) {
           <div class="settings-row-title">Тема</div>
           <div class="settings-row-desc">Светлая, тёмная или как в системе</div>
         </div>
-        <div class="segmented settings-theme-picker" id="theme-picker">
+        <div class="segmented settings-theme-picker" id="theme-picker" style="--theme-index:${["light","system","dark"].indexOf(settings.theme)}">
+          <span class="theme-indicator" aria-hidden="true"></span>
           <button type="button" data-value="light" class="${settings.theme === "light" ? "is-active" : ""}">Светлая</button>
           <button type="button" data-value="system" class="${settings.theme === "system" ? "is-active" : ""}">Авто</button>
           <button type="button" data-value="dark" class="${settings.theme === "dark" ? "is-active" : ""}">Тёмная</button>
@@ -69,6 +74,14 @@ export function renderSettingsView(container) {
         </div>
       </div>
 
+      <div class="card settings-row global-pause-row">
+        <span class="settings-row-icon">${uiIcon("pause")}</span>
+        <div class="settings-row-label">
+          <div class="settings-row-title">Пауза всех привычек</div>
+          <div class="settings-row-desc">${pause.active ? ("Активна с "+pause.startedOn+" · "+(pause.pausedToday?"сегодня день отдыха":"с завтрашнего дня")) : "Отдых без потери серии; полные дни паузы не входят в план."}</div>
+        </div>
+        <button type="button" class="btn ${pause.active?"btn-primary":""}" id="global-pause-toggle">${pause.active?"Продолжить":"Пауза"}</button>
+      </div>
       ${deletedHabits.length > 0 ? deletedHabitsSectionHtml(deletedHabits) : ""}
 
       <h3 class="section-heading">Уведомления</h3>
@@ -88,7 +101,7 @@ export function renderSettingsView(container) {
         <span class="settings-row-icon">${iconDownload()}</span>
         <div class="settings-row-label">
           <div class="settings-row-title">Экспорт данных</div>
-          <div class="settings-row-desc">Скачать все привычки и отметки в файле .json</div>
+          <div class="settings-row-desc">Скачать привычки, отметки, награды и паузы в файле .json</div>
         </div>
         <button type="button" class="btn" id="export-data-btn">Скачать</button>
       </div>
@@ -133,6 +146,12 @@ export function renderSettingsView(container) {
     </section>
   `;
 
+  // Group adjacent setting rows into a single surface.
+  for (const heading of container.querySelectorAll(".settings-view > .section-heading")) {
+    const rows=[]; let next=heading.nextElementSibling;
+    while(next?.classList.contains("settings-row")) {rows.push(next);next=next.nextElementSibling;}
+    if(rows.length) { const group=document.createElement("div"); group.className="settings-group"; heading.after(group); group.append(...rows); }
+  }
   wireSettings(container);
 }
 
@@ -168,7 +187,23 @@ function deletedHabitsSectionHtml(deletedHabits) {
     ${rows}`;
 }
 
+let lastThemeIndex;
 function wireSettings(container) {
+  const picker=container.querySelector("#theme-picker");
+  const index=Number(picker.style.getPropertyValue("--theme-index"));
+  if (lastThemeIndex !== undefined && lastThemeIndex !== index && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    picker.querySelector(".theme-indicator").animate([{transform:"translateX("+lastThemeIndex*100+"%)"},{transform:"translateX("+index*100+"%)"}],{duration:280,easing:"cubic-bezier(.2,.75,.25,1)"});
+  }
+  lastThemeIndex=index;
+  container.querySelector("#global-pause-toggle").onclick = () => {
+    const pause=pauseStatus();
+    openConfirm({
+      title: pause.active ? "Возобновить привычки?" : "Поставить привычки на паузу?",
+      message: pause.active ? "Сегодня снова входит в план. Прошедшие полные дни паузы останутся исключёнными; завершённые привычки не возобновятся." : "Сегодняшний план остаётся неизменным. Начиная с завтра, полные дни отдыха не влияют на серии и не дают баллов. Все отметки сохраняются, а день возобновления войдёт в план.",
+      confirmLabel:pause.active?"Возобновить":"Подтвердить",
+      onConfirm:()=>{if(changeGlobalPause(!pause.active)) showToast(pause.active?"Привычки возобновлены":"Пауза включена","pause");else showToast("Не удалось сохранить изменение");}
+    });
+  };
   container.querySelectorAll("#theme-picker button").forEach((btn) => {
     btn.addEventListener("click", () => updateSettings({ theme: btn.dataset.value }));
   });
@@ -227,7 +262,7 @@ function wireSettings(container) {
     // wiping something) — an uploaded file is no more trustworthy than
     // whatever was already on disk.
     const imported = migrate(parsed);
-    if (imported.habits.length === 0 && Object.keys(imported.entries).length === 0) {
+    if (imported.habits.length === 0 && Object.keys(imported.entries).length === 0 && imported.meta.globalPauses.length === 0) {
       showToast("В файле не нашлось ни одной привычки — импорт отменён");
       return;
     }

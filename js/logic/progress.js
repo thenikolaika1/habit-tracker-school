@@ -1,7 +1,7 @@
 import { computeHabitStats } from "./points.js";
 import { computeCurrentStreak, computeOverallCurrentStreak } from "./streaks.js";
 import { isDayComplete } from "./completion.js";
-import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, habitDayFilter } from "./dateUtils.js";
+import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, habitDayFilter, isGlobalPauseDay } from "./dateUtils.js";
 
 /**
  * Walks every day of a calendar month once, returning per-day results:
@@ -20,7 +20,7 @@ import { daysInMonth, formatDateKey, todayParts, completedOn, habitBreakFilter, 
  * every day before it even existed, unfairly dragging down the mountain,
  * the month's stats, and every challenge built on them.
  */
-export function computeMonthDayResults(year, month, habits, entriesByHabit) {
+export function computeMonthDayResults(year, month, habits, entriesByHabit, pauses = habits[0]?.globalPauses ?? []) {
   const total = daysInMonth(year, month);
   // Computed once per habit, not per day -- earliestRelevantDateKey() does
   // its own small scan of that habit's entries.
@@ -30,7 +30,8 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
   const days = [];
   for (let day = 1; day <= total; day++) {
     const dateKey = formatDateKey(year, month, day);
-    const eligibleHabits = habits.filter((h) => acceptsDay.get(h.id)(dateKey));
+    const paused = isGlobalPauseDay(pauses,dateKey);
+    const eligibleHabits = paused ? [] : habits.filter((h) => acceptsDay.get(h.id)(dateKey));
     const threshold = eligibleHabits.length / 2;
     let completedCount = 0;
     for (const habit of eligibleHabits) {
@@ -41,7 +42,8 @@ export function computeMonthDayResults(year, month, habits, entriesByHabit) {
       day,
       dateKey,
       completedCount,
-      neutral: eligibleHabits.length === 0 && breakFilters.some((isOnBreak) => isOnBreak(dateKey)),
+      paused,
+      neutral: paused || (eligibleHabits.length === 0 && breakFilters.some((isOnBreak) => isOnBreak(dateKey))),
       // How many habits actually existed on this day -- NOT the same as
       // habits.length once a habit has been added mid-month. Callers that
       // turn completedCount into a percentage (e.g. mountainView.js's
@@ -88,8 +90,8 @@ export function computeMonthMountainProgress(year, month, habits, entriesByHabit
  * are meant to be achievable within a single month, not by lifetime
  * accumulation.
  */
-export function computeMonthStats(year, month, habits, entriesByHabit, firstAscentStart) {
-  const days = computeMonthDayResults(year, month, habits, entriesByHabit);
+export function computeMonthStats(year, month, habits, entriesByHabit, firstAscentStart, pauses = habits[0]?.globalPauses ?? []) {
+  const days = computeMonthDayResults(year, month, habits, entriesByHabit, pauses);
   const countedDays = days.filter((d) => d.counted).length;
   const totalMarks = days.reduce((sum, d) => sum + d.completedCount, 0);
 
@@ -102,6 +104,7 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
   let bestAnyStreak = 0;
   let runAny = 0;
   for (const d of days) {
+    if (d.paused) continue;
     if (d.counted) {
       runCounted++;
       bestCountedStreak = Math.max(bestCountedStreak, runCounted);
@@ -119,10 +122,19 @@ export function computeMonthStats(year, month, habits, entriesByHabit, firstAsce
   const ascentDays = getAscentDays(days, firstAscentStart);
   const startIndex = days.findIndex((day) => day.dateKey === firstAscentStart);
   const firstDay = Math.max(startIndex, 0);
-  const startDays = days.slice(firstDay, firstDay + 3).filter((day) => !day.neutral);
+  // Pauses defer the initial challenge's dates; never reduce its work requirement.
+  const initial = days.slice(firstDay);
+  const startDays = initial.filter(d => !d.paused).slice(0,3).filter(d => !d.neutral);
+  const startRequired = Math.min(3,initial.length) - initial.slice(0,3).filter(d=>d.neutral && !d.paused).length;
+  const latestEarned = ascentDays.filter(d=>d.counted).at(-1)?.dateKey ?? "";
+  // A pause by itself cannot award a milestone: only the qualifying days
+  // preceding a real earned day may shorten the reward denominator.
+  const trailingPauses = initial.filter(d=>d.paused && d.dateKey>latestEarned).length;
+  const rewardProgress = ascentDays.filter(d=>d.counted).length / Math.max(1, ascentDays.length + trailingPauses);
+
   const mountain = mountainTotals(days, ascentDays);
 
-  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, startDays, ...mountain };
+  return { days, countedDays, totalMarks, bestCountedStreak, bestAnyStreak, startDays, startRequired, rewardProgress: Math.min(mountain.progress, rewardProgress), trailingPauses, ...mountain };
 }
 
 /**
@@ -153,7 +165,8 @@ export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
   const bestStreakOverall = historyPerHabit.reduce((max, p) => Math.max(max, p.bestStreak), 0);
   const overallCurrentStreak = computeOverallCurrentStreak(historyHabits, entriesByHabit);
   const today = todayParts();
-  const overallProgress = computeMonthMountainProgress(today.year, today.month, historyHabits, entriesByHabit, firstAscentStart);
+  const currentMonthStats = computeMonthStats(today.year, today.month, historyHabits, entriesByHabit, firstAscentStart);
+  const overallProgress = currentMonthStats.rewardProgress;
 
   return {
     activeHabits,
@@ -165,6 +178,8 @@ export function computeAppStats(habits, entriesByHabit, firstAscentStart) {
     bestStreakOverall,
     overallCurrentStreak,
     overallProgress,
+    currentMonthStats,
+    perfectWithThree: currentMonthStats.days.some(d=>d.perfect && d.habitsCount>=3),
   };
 }
 

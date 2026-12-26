@@ -1,11 +1,16 @@
 import { uiIcon } from "../uiIcons.js";
 import { getHabits, addHabit, updateHabit, archiveHabit, completeHabit, deleteHabit, resumeHabit } from "../state/habits.js";
-import { getEntriesForHabit } from "../state/entries.js";
+import { getAppStats } from "../state/derive.js";
+import { ACHIEVEMENTS } from "../logic/achievements.js";
+import { CHALLENGE_POOL } from "../logic/challenges.js";
+import { pauseStatus } from "../state/pause.js";
+import { setEntry, getEntriesForHabit } from "../state/entries.js";
+import { computeHabitStats } from "../logic/points.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
 import { openModal, openConfirm } from "../components/modal.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { loadState } from "../state/storage.js";
-import { iconEdit, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
+import { iconEdit, todayAvatarIcon, statusRing, heroIllustrationForHabit, wirePhotoFallback, iconSearch } from "../illustrations.js";
 import { isDayComplete } from "../logic/completion.js";
 import { completedOn, todayKey } from "../logic/dateUtils.js";
 
@@ -20,7 +25,13 @@ const POPULAR_HABITS = [
   { name: "Прогулка", type: "numeric", icon: "🏃", color: "#d9822b", unit: "км" },
 ];
 
+const expanded = new Set();
 export function renderHabitsView(container) {
+  const {newlyUnlocked,newlyCompletedChallenges}=getAppStats();
+  if(newlyCompletedChallenges.length)showToast("Испытание пройдено: "+CHALLENGE_POOL.find(c=>c.id===newlyCompletedChallenges[0])?.title,"medal");
+  else if(newlyUnlocked.length)showToast("Новое достижение: "+ACHIEVEMENTS.find(a=>a.id===newlyUnlocked[0])?.title,"medal");
+  const search = container.querySelector("#habit-search")?.value ?? "";
+  const pause = pauseStatus();
   const completedOpen = container.querySelector(".completed-habits")?.open;
   const allHabits = getHabits({ includeCompleted: true });
   const habits = allHabits.filter((habit) => !completedOn(habit));
@@ -39,6 +50,7 @@ export function renderHabitsView(container) {
         <input type="search" id="habit-search" aria-label="Найти привычку" placeholder="Найти привычку" />
       </div>
 
+      ${pause.active ? '<div class="pause-banner">'+uiIcon("pause")+'<div><strong>Глобальная пауза</strong><small>Серии сохранены</small></div><a href="#/settings">Настройки</a></div>' : ""}
       <div id="habits-list-section">${habits.length === 0 ? emptyStateHtml(finished.length > 0) : habitsListHtml(habits)}</div>
 
       ${finished.length > 0 ? completedHabitsHtml(finished, completedOpen) : ""}
@@ -78,6 +90,7 @@ export function renderHabitsView(container) {
     });
   });
 
+  if (search) { const input=container.querySelector("#habit-search"); input.value=search; input.dispatchEvent(new Event("input")); }
   container.querySelector("#add-habit-fab").addEventListener("click", () => openAddHabitModal());
 }
 
@@ -102,27 +115,23 @@ function completedHabitsHtml(habits, open) {
 }
 
 function wireHabitsList(container) {
-  container.querySelectorAll(".habit-card").forEach((card) => {
-    const open = () => {
-      location.hash = `#/habits/${card.dataset.habitId}`;
+  container.querySelectorAll(".habit-card").forEach(card=>{
+    const id=card.dataset.habitId;
+    const toggle=card.querySelector(".habit-expand");
+    const panel=card.querySelector(".habit-expand-panel");
+    const setOpen=()=> {
+      const open=!expanded.has(id);
+      if(open) expanded.add(id); else expanded.delete(id);
+      card.classList.toggle("is-expanded",open);
+      toggle.setAttribute("aria-expanded",String(open));
+      panel.inert=!open;
+      panel.setAttribute("aria-hidden",String(!open));
     };
-    card.addEventListener("click", (e) => {
-      if (e.target.closest("[data-action='edit']")) return;
-      open();
-    });
-    card.addEventListener("keydown", (e) => {
-      if ((e.key === "Enter" || e.key === " ") && !e.target.closest("[data-action='edit']")) {
-        e.preventDefault();
-        open();
-      }
-    });
-    const editBtn = card.querySelector("[data-action='edit']");
-    if (editBtn) {
-      editBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        openEditHabitModal(card.dataset.habitId);
-      });
-    }
+    toggle.onclick=setOpen;
+    card.onclick=e=>{if(!e.target.closest("button,a,input,.habit-expand-panel")) setOpen();};
+    card.querySelector("[data-action='edit']").onclick=()=>openEditHabitModal(id);
+    const mark=card.querySelector("[data-action='mark']");
+    if(mark) mark.onclick=()=>setEntry(id,todayKey(),mark.getAttribute("aria-pressed")!=="true");
   });
 }
 
@@ -155,21 +164,26 @@ function habitsListHtml(habits) {
     .map((habit) => {
       const entries = getEntriesForHabit(habit.id);
       const streak = computeCurrentStreak(habit, entries);
-      const meta =
-        habit.type === "numeric"
-          ? `Числовая${habit.unit ? " · " + escapeHtml(habit.unit) : ""}`
-          : "Простая · галочка";
+      const meta = habit.type==="numeric" ? (habit.target ? escapeHtml(String(habit.target))+" "+escapeHtml(habit.unit||"")+" / день" : "Числовая · "+escapeHtml(habit.unit||"")) : "Каждый день";
       const doneToday = isDayComplete(habit, entries[tKey]);
+      const open=expanded.has(habit.id);
+      const stats=computeHabitStats(habit,entries);
+      const paused=pauseStatus().pausedToday;
       return `
         <li>
-          <div class="habit-card media-card" role="button" tabindex="0" data-habit-id="${habit.id}">
-            <div class="habit-card-photo" aria-hidden="true">${heroIllustrationForHabit(habit)}</div>
-            <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">${iconEdit()}</button>
-            <span class="media-card-badge" role="img" aria-label="${doneToday ? "Выполнена сегодня" : "Сегодня ещё не выполнена"}">${statusRing({ state: doneToday ? "done" : "empty", size: 29 })}</span>
-            <div class="media-card-scrim">
-              <div class="media-card-title">${escapeHtml(habit.name)}</div>
-              <div class="media-card-meta">${meta}${streak > 0 ? ` · серия ${streak}` : ""}</div>
+          <div class="habit-card media-card compact-habit ${open?"is-expanded":""}" data-habit-id="${escapeHtml(habit.id)}">
+            <div class="habit-compact-head">
+              ${todayAvatarIcon(habit)}
+              <button type="button" class="habit-expand" aria-expanded="${open}"><span><strong>${escapeHtml(habit.name)}</strong><small>${meta}${streak ? " · "+streak+" дн." : ""}</small></span>${uiIcon("down")}</button>
+              ${habit.type==="boolean" ? '<button type="button" class="habit-mark today-check" data-action="mark" aria-label="Отметить привычку" aria-pressed="'+doneToday+'" '+(paused?"disabled":"")+'>'+ (doneToday?uiIcon("check"):"")+'</button>' : '<span class="habit-mark" aria-label="'+(doneToday?"Выполнена сегодня":"Сегодня ещё не выполнена")+'">'+statusRing({state:doneToday?"done":"empty",size:26})+'</span>'}
+              <button type="button" class="media-card-icon-btn" data-action="edit" aria-label="Изменить привычку">${iconEdit()}</button>
             </div>
+            <div class="habit-expand-panel" ${open?"":"inert"} aria-hidden="${!open}"><div class="habit-expand-inner">
+              <div class="habit-card-photo" aria-hidden="true">${heroIllustrationForHabit(habit)}</div>
+              ${habit.description?'<p class="habit-note-inline">'+escapeHtml(habit.description)+'</p>':""}
+              <div class="habit-expanded-stats"><div><b>${streak}</b><small>Серия</small></div><div><b>${stats.completedDays}</b><small>Отметок</small></div><div><b>${stats.totalPoints}</b><small>Очков</small></div></div>
+              <a class="habit-detail-link btn" href="#/habits/${encodeURIComponent(habit.id)}">Календарь и отметки ${uiIcon("chevron")}</a>
+            </div></div>
           </div>
         </li>`;
     })

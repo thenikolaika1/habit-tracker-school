@@ -7,7 +7,7 @@
 import { loadState } from "./storage.js";
 import { getHabits } from "./habits.js";
 import { getEntriesForHabit } from "./entries.js";
-import { computeAppStats, computeMonthStats } from "../logic/progress.js";
+import { computeAppStats } from "../logic/progress.js";
 import { evaluateAndUnlock } from "../logic/achievements.js";
 import { evaluateAndUnlockChallenges } from "../logic/challenges.js";
 import { todayParts, monthKey } from "../logic/dateUtils.js";
@@ -35,7 +35,7 @@ export function getAppStats() {
 
   const t = todayParts();
   const currentMonthKey = monthKey(t.year, t.month);
-  const monthStats = computeMonthStats(t.year, t.month, stats.historyHabits, entriesByHabit, firstAscentStart);
+  const monthStats = stats.currentMonthStats;
   const newlyCompletedChallenges = evaluateAndUnlockChallenges(monthStats, currentMonthKey);
 
   return { stats, firstAscentStart, newlyUnlocked, newlyCompletedChallenges, monthStats, entriesByHabit };

@@ -1,4 +1,4 @@
-import { addDaysToKey, todayKey, earliestRelevantDateKey, completionBreaks } from "./dateUtils.js";
+import { addDaysToKey, todayKey, earliestRelevantDateKey, completionBreaks, isGlobalPauseDay } from "./dateUtils.js";
 import { isDayComplete } from "./completion.js";
 
 // Exported for mountainView.js's month-history header stats — a simple
@@ -35,6 +35,11 @@ export function computeHabitStats(habit, entries) {
   let cursor = startKey;
   let safety = 0;
   while (cursor <= endKey && safety < 20000) {
+    // A personal completion/resumption still starts a new streak.
+    if (isGlobalPauseDay(habit.globalPauses, cursor)) {
+      if (resumedOn.has(cursor)) { running = 0; crossed7 = false; crossed30 = false; }
+      cursor = addDaysToKey(cursor, 1); safety++; continue;
+    }
     const done = isDayComplete(habit, entries[cursor]);
     const resetBefore = resumedOn.has(cursor) && !sameDayRestarts.has(cursor);
     if (!done || resetBefore) {

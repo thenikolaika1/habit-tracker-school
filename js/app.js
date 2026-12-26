@@ -9,6 +9,7 @@ import { renderSettingsView } from "./views/settingsView.js";
 import { maybeShowMonthRecap } from "./components/monthRecap.js";
 import { startOnboarding, onOnboardingTick } from "./components/onboarding.js";
 import { checkSummitCelebration } from "./components/summitCelebration.js";
+import { todayKey } from "./logic/dateUtils.js";
 import { applyTheme } from "./logic/theme.js";
 
 const viewContainer = document.getElementById("view-container");
@@ -37,7 +38,13 @@ let viewTransitionTimer = null;
 let themeTransitionTimer;
 let lastTheme;
 
+let rendering=false;
 function render() {
+  if(rendering) return;
+  rendering=true;
+  try { renderScreen(); } finally { rendering=false; }
+}
+function renderScreen() {
   const state = loadState();
   const selection = state.meta.settings.theme;
   const theme = selection === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : selection;
@@ -117,6 +124,13 @@ function render() {
   checkSummitCelebration();
 }
 
+let lastDay = todayKey();
+function refreshDay() {
+  const day=todayKey();
+  if(day!==lastDay) {lastDay=day;render();maybeShowMonthRecap();}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshDay();});
+setInterval(refreshDay,60000);
 window.addEventListener("hashchange", render);
 subscribe(render);
 

@@ -6,12 +6,13 @@ export function getHabits({ includeArchived = false, includeDeleted = false, inc
   const state = loadState();
   return state.habits.filter((h) =>
     (includeArchived || !h.archived) && (includeDeleted || !h.deletedAt) &&
-    (includeCompleted || !completedOn(h)));
+    (includeCompleted || !completedOn(h))).map(h => ({...h, globalPauses: state.meta.globalPauses ?? []}));
 }
 
 export function getHabit(id) {
   const state = loadState();
-  return state.habits.find((h) => h.id === id) || null;
+  const habit = state.habits.find((h) => h.id === id);
+  return habit ? {...habit, globalPauses: state.meta.globalPauses ?? []} : null;
 }
 
 // Round-robin fallback for habit.icon when nothing else supplies one — the

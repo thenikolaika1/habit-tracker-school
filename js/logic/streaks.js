@@ -1,4 +1,4 @@
-import { addDaysToKey, completedOn, completionBreaks, todayKey, habitDayFilter } from "./dateUtils.js";
+import { addDaysToKey, completedOn, completionBreaks, todayKey, habitDayFilter, isGlobalPauseDay, earliestRelevantDateKey } from "./dateUtils.js";
 import { computeHabitStats } from "./points.js";
 import { isDayComplete } from "./completion.js";
 
@@ -11,10 +11,14 @@ export function computeCurrentStreak(habit, entries) {
   if (completedOn(habit)) return 0;
   const resumedOn = completionBreaks(habit).at(-1)?.resumedOn;
   const tKey = todayKey();
-  let cursor = isDayComplete(habit, entries[tKey]) ? tKey : addDaysToKey(tKey, -1);
+  const first = earliestRelevantDateKey(habit, entries);
+  let cursor = isDayComplete(habit, entries[tKey]) || isGlobalPauseDay(habit.globalPauses,tKey) ? tKey : addDaysToKey(tKey, -1);
   let streak = 0;
-  while ((!resumedOn || cursor >= resumedOn) && isDayComplete(habit, entries[cursor])) {
-    streak++;
+  while (cursor >= first && (!resumedOn || cursor >= resumedOn)) {
+    if (!isGlobalPauseDay(habit.globalPauses,cursor)) {
+      if (!isDayComplete(habit,entries[cursor])) break;
+      streak++;
+    }
     cursor = addDaysToKey(cursor, -1);
   }
   return streak;
@@ -58,10 +62,15 @@ export function computeOverallCurrentStreak(habits, entriesByHabit, asOfKey = to
     return eligible.length > 0 && eligible.every((h) => isDayComplete(h, (entriesByHabit[h.id] || {})[dateKey]));
   };
 
-  let cursor = allCompleteOn(asOfKey) ? asOfKey : addDaysToKey(asOfKey, -1);
+  const paused = key => isGlobalPauseDay(habits[0]?.globalPauses,key);
+  const first = habits.map(h=>earliestRelevantDateKey(h, entriesByHabit[h.id] || {})).sort()[0];
+  let cursor = allCompleteOn(asOfKey) || paused(asOfKey) ? asOfKey : addDaysToKey(asOfKey,-1);
   let streak = 0;
-  while (allCompleteOn(cursor)) {
-    streak++;
+  while (cursor >= first) {
+    if (!paused(cursor)) {
+      if (!allCompleteOn(cursor)) break;
+      streak++;
+    }
     cursor = addDaysToKey(cursor, -1);
   }
   return streak;

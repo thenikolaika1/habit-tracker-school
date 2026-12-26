@@ -1,5 +1,5 @@
 import { loadState, saveState } from "./storage.js";
-import { completedOn, habitBreakFilter, isDateEditable } from "../logic/dateUtils.js";
+import { completedOn, habitBreakFilter, isDateEditable, isGlobalPauseDay } from "../logic/dateUtils.js";
 
 /** Returns the raw stored value for a habit/date, or undefined if not logged. */
 export function getEntry(habitId, dateKey) {
@@ -24,6 +24,7 @@ export function setEntry(habitId, dateKey, value) {
     return;
   }
   const state = loadState();
+  if (isGlobalPauseDay(state.meta.globalPauses, dateKey)) return;
   const habit = state.habits.find((h) => h.id === habitId);
   if (habit && (habit.deletedAt || completedOn(habit) || habitBreakFilter(habit)(dateKey))) return;
   if (!state.entries[habitId]) state.entries[habitId] = {};

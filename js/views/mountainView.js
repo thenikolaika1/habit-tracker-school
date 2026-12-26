@@ -1,3 +1,6 @@
+import { loadState } from "../state/storage.js";
+import { pauseStatus } from "../state/pause.js";
+import { ACHIEVEMENTS } from "../logic/achievements.js";
 import { uiIcon } from "../uiIcons.js";
 import { getAppStats } from "../state/derive.js";
 import { setEntry } from "../state/entries.js";
@@ -60,8 +63,8 @@ function clampToNotFuture(vm) {
  * challenge evaluation) — this is purely a display-time computation, never
  * persisted or fed back into anything.
  */
-function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentStart) {
-  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit, firstAscentStart);
+function computeViewedMonthData(vm, activeHabits, entriesByHabit, firstAscentStart, pauses) {
+  const monthStats = computeMonthStats(vm.year, vm.month, activeHabits, entriesByHabit, firstAscentStart, pauses);
   // "Идеальные дни" — a plain COUNT of days within the browsed month where
   // every eligible habit was done (monthStats.days[].perfect, the same
   // per-day flag challenges.js's "Безупречный месяц" checks), NOT a
@@ -86,7 +89,7 @@ export function renderMountainView(container) {
   // anywhere (Достижения only lists challenges now), so it's intentionally
   // not toasted here: a celebration for something invisible would just be
   // confusing.
-  const { stats, firstAscentStart, newlyCompletedChallenges, entriesByHabit } = getAppStats();
+  const { stats, firstAscentStart, newlyCompletedChallenges, newlyUnlocked, entriesByHabit } = getAppStats();
   const tKey = todayKey();
 
   if (newlyCompletedChallenges.length > 0) {
@@ -94,10 +97,11 @@ export function renderMountainView(container) {
     showToast(`Испытание пройдено: ${first ? first.title : ""}`, "medal");
   }
 
+  if (newlyUnlocked.length && !newlyCompletedChallenges.length) showToast("Новое достижение: " + ACHIEVEMENTS.find(a=>a.id===newlyUnlocked[0])?.title, "medal");
   if (viewedMonth === null) viewedMonth = todayParts();
   const vm = clampToNotFuture(viewedMonth);
   viewedMonth = vm;
-  const viewedData = computeViewedMonthData(vm, stats.historyHabits, entriesByHabit, firstAscentStart);
+  const viewedData = computeViewedMonthData(vm, stats.historyHabits, entriesByHabit, firstAscentStart, loadState().meta.globalPauses);
 
   if (container.querySelector(".mountain-wrap svg")) {
     patchMountainView(container, stats, tKey, vm, viewedData);
@@ -115,7 +119,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
       <div class="view-header"><h1>Мой прогресс</h1></div>
       <div class="mountain-wrap"><div class="mountain-progress-caption"><strong id="stat-progress-pct">${progressPct}%</strong>пройдено за месяц</div>${buildMountainSvg(viewedData.overallProgress)}</div>
       <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
-      <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><progress id="today-bar" aria-label="Выполнение за сегодня"></progress>
+      <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0)}</div>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month)}</div>
@@ -169,7 +173,21 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   const oldRings = new Map([...calendarSection.querySelectorAll(".calendar-day[data-date-key]")].map(day => [
     day.dataset.dateKey, day.querySelector(".calendar-day-ring-progress")?.getAttribute("stroke-dasharray") ?? null,
   ]));
-  calendarSection.innerHTML = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
+  const nextCalendar = progressCalendarHtml(viewedData.monthStats, vm.year, vm.month);
+  if (sameMonth) {
+    const draft = document.createElement("template");
+    draft.innerHTML = nextCalendar;
+    const oldGrid = calendarSection.querySelector("#progress-cal-grid");
+    const newGrid = draft.content.querySelector("#progress-cal-grid");
+    if (oldGrid && newGrid && oldGrid.children.length === newGrid.children.length) {
+      for (let i=0;i<oldGrid.children.length;i++) {
+        const oldCell=oldGrid.children[i], newCell=newGrid.children[i];
+        if(oldCell.outerHTML!==newCell.outerHTML) oldCell.replaceWith(newCell.cloneNode(true));
+      }
+      const oldReport=calendarSection.querySelector(".day-report"), newReport=draft.content.querySelector(".day-report");
+      if(oldReport.outerHTML!==newReport.outerHTML) oldReport.replaceWith(newReport);
+    } else calendarSection.innerHTML=nextCalendar;
+  } else calendarSection.innerHTML=nextCalendar;
   if (sameMonth && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (const day of calendarSection.querySelectorAll(".calendar-day[data-date-key]")) {
       const ring = day.querySelector(".calendar-day-ring-progress");
@@ -185,10 +203,49 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   }
   wireProgressCalendar(container, stats);
 
-  container.querySelector("#progress-habits-summary-section").innerHTML = renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
+  const summary=container.querySelector("#progress-habits-summary-section");
+  const draft=document.createElement("template");
+  draft.innerHTML=renderAllHabitsMonthSummary(stats.historyPerHabit, vm.year, vm.month);
+  const oldRows=summary.querySelectorAll(".month-habits-summary-row"), newRows=draft.content.querySelectorAll(".month-habits-summary-row");
+  if(sameMonth && oldRows.length && oldRows.length===newRows.length &&
+     [...oldRows].every((row,i)=>row.dataset.habitKey===newRows[i].dataset.habitKey)) {
+    oldRows.forEach((row,i)=>{
+      const fresh=newRows[i];
+      for(const part of [".month-habits-summary-name",".month-habits-summary-value"]) {
+        const target=row.querySelector(part), next=fresh.querySelector(part);
+        if(target.textContent!==next.textContent) target.textContent=next.textContent;
+      }
+      const track=row.querySelector(".monthly-track"), newTrack=fresh.querySelector(".monthly-track");
+      track.setAttribute("aria-valuenow",newTrack.getAttribute("aria-valuenow"));
+      track.firstElementChild.style.transform=newTrack.firstElementChild.style.transform;
+    });
+  } else summary.replaceChildren(draft.content);
 
   const todaySection = container.querySelector("#today-section");
-  todaySection.innerHTML = stats.activeHabits.length === 0 ? emptyTodayHtml(stats.historyHabits.length > 0) : todayListHtml(stats, tKey);
+  const nextToday=stats.activeHabits.length===0?emptyTodayHtml(stats.historyHabits.length>0):todayListHtml(stats,tKey);
+  const nextList=document.createElement("template"); nextList.innerHTML=nextToday;
+  const oldItems=todaySection.querySelectorAll(".today-item"), newItems=nextList.content.querySelectorAll(".today-item");
+  if(oldItems.length && oldItems.length===newItems.length &&
+     [...oldItems].every((item,i)=>item.dataset.habitId===newItems[i].dataset.habitId && item.dataset.type===newItems[i].dataset.type)){
+    oldItems.forEach((item,i)=>{
+      const fresh=newItems[i];
+      item.classList.toggle("is-done",fresh.classList.contains("is-done"));
+      for(const part of [".today-item-name",".today-item-streak"]) {
+        const target=item.querySelector(part), next=fresh.querySelector(part);
+        if(target.textContent!==next.textContent) target.textContent=next.textContent;
+      }
+      const btn=item.querySelector(".today-check"), nextBtn=fresh.querySelector(".today-check");
+      if(btn.getAttribute("aria-pressed")!==nextBtn.getAttribute("aria-pressed")){
+        btn.setAttribute("aria-pressed",nextBtn.getAttribute("aria-pressed"));btn.innerHTML=nextBtn.innerHTML;
+        btn.classList.toggle("just-completed",nextBtn.classList.contains("just-completed"));
+      }
+      const input=item.querySelector("input"), nextInput=fresh.querySelector("input");
+      if(input && (input!==document.activeElement || input.value===input.defaultValue || input.value===nextInput.value)){
+        if(input.value!==nextInput.value)input.value=nextInput.value;
+        input.defaultValue=nextInput.value;
+      }
+    });
+  } else todaySection.replaceChildren(nextList.content);
   setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress);
   wireTodayList(container, stats, tKey);
 }
@@ -222,8 +279,8 @@ function progressCalendarHtml(monthStats, year, month) {
     <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
     </div>
-    <div class="cal-key"><span>${uiIcon("ring-full")} Всё</span><span>${uiIcon("ring-partial")} Частично</span><span>${uiIcon("ring-empty")} Нет</span><span>${uiIcon("neutral")} Нет плана</span></div>
-    <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.completedCount} из ${report.habitsCount} выполнено ›</button>
+    <div class="cal-key"><span>${uiIcon("ring-full")} Всё</span><span>${uiIcon("ring-partial")} Частично</span><span>${uiIcon("ring-empty")} Нет</span><span>${uiIcon("neutral")} Нет плана</span><span>${uiIcon("pause")} Пауза</span></div>
+    <button class="day-report" data-date-key="${report.dateKey}">${report.dateKey === todayKey() ? "Сегодня, " : ""}${new Date(report.dateKey+"T12:00:00").toLocaleDateString("ru",{day:"numeric",month:"long"})} · ${report.paused ? "День паузы" : report.completedCount+" из "+report.habitsCount+" выполнено"} ›</button>
   `;
 }
 
@@ -236,6 +293,7 @@ function progressCellHtml(cell, dayResultByKey) {
   if (cell.isFuture) classes.push("is-future");
   const neutral = !cell.isFuture && result && result.habitsCount === 0;
   if (neutral) classes.push("is-neutral");
+  if (result?.paused) classes.push("is-paused");
   if (cell.dateKey === selectedDateKey) classes.push("is-selected");
 
   // Mini progress ring: only for a past-or-current day with something
@@ -250,9 +308,9 @@ function progressCellHtml(cell, dayResultByKey) {
 
   return `
     <div class="calendar-cell">
-      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${cell.day}: ${cell.isFuture ? "будущий день" : neutral ? "нет запланированных привычек" : result ? result.completedCount + " из " + result.habitsCount + " выполнено" : "нет данных"}">
+      <button type="button" class="${classes.join(" ")}" data-date-key="${cell.dateKey}" aria-label="${cell.day}: ${cell.isFuture ? "будущий день" : result?.paused ? "день паузы" : neutral ? "нет запланированных привычек" : result ? result.completedCount + " из " + result.habitsCount + " выполнено" : "нет данных"}">
         ${ring}
-        <span class="calendar-day-value">${cell.day}</span>
+        <span class="calendar-day-value">${cell.day}</span>${result?.paused ? uiIcon("pause","calendar-pause") : ""}
       </button>
     </div>`;
 }
@@ -264,14 +322,14 @@ function wireProgressCalendar(container, stats) {
   });
   container.querySelector(".day-report").onclick = () => openDaySummary(container.querySelector(".day-report").dataset.dateKey, stats.historyPerHabit);
   container.querySelectorAll("#progress-cal-grid .calendar-day").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.onclick = () => {
       selectedDateKey = btn.dataset.dateKey;
       container.querySelectorAll("#progress-cal-grid .calendar-day.is-selected").forEach((el) => {
         if (el !== btn) el.classList.remove("is-selected");
       });
       btn.classList.add("is-selected");
       openDaySummary(btn.dataset.dateKey, stats.historyPerHabit);
-    });
+    };
   });
 }
 
@@ -362,20 +420,25 @@ function todayListHtml(stats, tKey) {
 }
 
 function wireTodayList(container, stats, tKey) {
-  const doneCount = stats.perHabit.filter(({habit,entries})=>isDayComplete(habit,entries[tKey])).length;
-  container.querySelector("#today-count").textContent = doneCount+" из "+stats.activeHabits.length;
+  const pause = pauseStatus(tKey);
+  const doneCount = pause.pausedToday ? 0 : stats.perHabit.filter(({habit,entries})=>isDayComplete(habit,entries[tKey])).length;
+  container.querySelector("#today-count").textContent = pause.pausedToday ? "Пауза" : doneCount+" из "+stats.activeHabits.length;
   const bar=container.querySelector("#today-bar");
-  bar.max=Math.max(1,stats.activeHabits.length);
-  bar.value=doneCount;
+  const pct = 100*doneCount/Math.max(1,stats.activeHabits.length);
+  bar.setAttribute("aria-valuenow",String(pct));
+  bar.firstElementChild.style.transform = "scaleX("+pct/100+")";
+  const banner = container.querySelector("#pause-banner");
+  banner.innerHTML = pause.active ? '<div class="pause-banner">'+uiIcon("pause")+'<div><strong>Привычки на паузе</strong><small>'+ (pause.pausedToday ? 'Сегодня отдых. Серии и отметки сохранены.' : 'Пауза начнёт исключать дни с завтра.')+'</small></div><a href="#/settings">Настройки</a></div>' : "";
+  container.querySelectorAll("#today-section button, #today-section input").forEach(el=>el.disabled=pause.pausedToday);
   container.querySelectorAll(".today-item").forEach((item) => {
     const habitId = item.dataset.habitId;
     const type = item.dataset.type;
 
     if (type === "boolean") {
-      item.querySelector('[data-action="toggle"]').addEventListener("click", () => {
+      item.querySelector('[data-action="toggle"]').onclick = () => {
         const currentlyDone = item.classList.contains("is-done");
         setEntry(habitId, tKey, !currentlyDone);
-      });
+      };
     } else {
       const input = item.querySelector('[data-action="number"]');
       item.querySelector('[data-action="toggle"]').onclick = () => {
@@ -392,13 +455,13 @@ function wireTodayList(container, stats, tKey) {
         const num = Number(raw);
         if (!Number.isNaN(num) && num >= 0) setEntry(habitId, tKey, num);
       };
-      input.addEventListener("change", commit);
-      input.addEventListener("blur", commit);
-      input.addEventListener("keydown", (e) => {
+      input.onchange=commit;
+      input.onblur=commit;
+      input.onkeydown=(e) => {
         if (e.key === "Enter") {
           input.blur();
         }
-      });
+      };
     }
   });
 }
