@@ -24,7 +24,7 @@ export function getHabit(id) {
 // progulka.png/meditaciya.png regardless of what the habit is actually about.
 const DEFAULT_ICONS = ["⭐", "🌱", "🎯", "☀️", "🔥", "🎨", "🌍", "🧠"];
 
-export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "" }, { requirePersistence = false, markToday = false, finishOnboarding = false } = {}) {
+export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "", goalKind = null }, { requirePersistence = false, markToday = false, finishOnboarding = false } = {}) {
   const original = loadState();
   const state = requirePersistence ? {...original,meta:{...original.meta},habits:[...original.habits],entries:{...original.entries}} : original;
   const habit = {
@@ -33,6 +33,7 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     type, // 'boolean' | 'numeric'
     unit: type === "numeric" ? unit.trim() : "",
     target: type === "numeric" && target ? Number(target) : null,
+    ...(goalKind ? {goalKind,goalHistory:[{effectiveOn:todayKey(),period:"day",kind:goalKind,target:Number(target)||1,unit:goalKind==="count"?"раз":unit.trim()}]} : {}),
     color: color || pickColor(state.habits.length),
     icon: icon || DEFAULT_ICONS[state.habits.length % DEFAULT_ICONS.length],
     createdAt: new Date().toISOString(),

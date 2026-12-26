@@ -4,10 +4,11 @@
 
 import { addDaysToKey, dateKeyFromDate, EDITABLE_WINDOW_DAYS, todayKey } from "../logic/dateUtils.js";
 
+import { migrateFlexible } from "./flexibleHabits.js";
 import { migrateSummits } from "../logic/summits.js";
 
 export const STORAGE_KEY = "habit-tracker-school:v1";
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 const DEFAULT_ICONS = ["⭐", "🌱", "💧", "📚", "🏃", "🧘", "🎯", "☀️"];
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -17,6 +18,8 @@ function emptyState() {
     schemaVersion: SCHEMA_VERSION,
     habits: [],
     entries: {},
+    flexHabits: [],
+    flexEntries: {},
     meta: {
       firstAscentStart: null,
       globalPauses: [],
@@ -152,6 +155,7 @@ export function migrate(raw) {
   } else if (start === false || state.habits.length || Object.keys(state.entries).length) {
     state.meta.firstAscentStart = recoverFirstAscentStart(state.habits, state.entries);
   }
+  Object.assign(state,migrateFlexible(raw));
   return state;
 }
 

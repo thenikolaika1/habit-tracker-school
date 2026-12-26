@@ -29,6 +29,8 @@ const APP_SHELL = [
   "./js/components/summitCard.js",
   "./js/components/summitCollection.js",
   "./js/state/storage.js",
+  "./js/state/flexibleHabits.js",
+  "./js/logic/flexibleGoals.js",
   "./js/state/habits.js",
   "./js/state/entries.js",
   "./js/state/derive.js",

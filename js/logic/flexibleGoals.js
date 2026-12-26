@@ -1,0 +1,67 @@
+// Pure calendar/goal calculations. No dependency on daily mountain logic.
+// A revision is fixed for its entire period; a future revision begins on
+// the first day following the currently active period.
+import {addDaysToKey, dateKeyFromDate, daysInMonth, formatDateKey, todayKey, habitBreakFilter, completedOn, isGlobalPauseDay, isDateEditable} from "./dateUtils.js";
+export const PERIODS={day:"день",week:"неделю",month:"месяц"};
+export function validDate(key){
+ if(typeof key!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;
+ return dateKeyFromDate(new Date(key+"T12:00:00"))===key;
+}
+export function validateGoal({period,kind,target,unit}){
+ const n=Number(target);
+ if(!Object.hasOwn(PERIODS,period)||!["count","value"].includes(kind)||!Number.isFinite(n)||n<=0||n>1e9||kind==="count"&&!Number.isSafeInteger(n))return null;
+ if(kind==="value"&&(!String(unit??"").trim()||String(unit).trim().length>30))return null;
+ return {period,kind,target:n,unit:kind==="count"?"раз":String(unit).trim()};
+}
+export function calendarPeriod(day,period){
+ if(!validDate(day))throw Error("Invalid local date");
+ const [y,m]=day.split("-").map(Number);
+ if(period==="week"){
+  const dow=(new Date(day+"T12:00:00").getDay()+6)%7,start=addDaysToKey(day,-dow);
+  return {start,end:addDaysToKey(start,6)};
+ }
+ if(period==="month")return {start:formatDateKey(y,m-1,1),end:formatDateKey(y,m-1,daysInMonth(y,m-1))};
+ return {start:day,end:day};
+}
+export function revisionAt(habit,day){
+ return habit.revisions?.filter(r=>r.effectiveOn<=day).at(-1)??null;
+}
+export function periodForDay(habit,day){
+ const goal=revisionAt(habit,day);if(!goal)return null;
+ const range=calendarPeriod(day,goal.period),next=habit.revisions.find(r=>r.effectiveOn>day);
+ return {...range,start:range.start<goal.effectiveOn?goal.effectiveOn:range.start,end:next&&next.effectiveOn<=range.end?addDaysToKey(next.effectiveOn,-1):range.end,goal};
+}
+export function dayTotal(value){
+ if(typeof value==="number"&&Number.isFinite(value)&&value>=0)return value;
+ return 0;
+}
+export function flexibleResult(habit,entries,day=todayKey(),asOf=todayKey()){
+ const period=periodForDay(habit,day);if(!period)return null;
+ let actual=0;
+ for(const [key,value] of Object.entries(entries??{}))if(validDate(key)&&key>=period.start&&key<=period.end&&key<=asOf)actual+=dayTotal(value);
+ // Avoid binary rounding in display/completion for decimal values.
+ actual=Math.round(actual*1e9)/1e9;
+ let remaining=0;for(let key=asOf>period.start?asOf:period.start;key<=period.end;key=addDaysToKey(key,1))remaining++;
+ return {...period,actual,percent:Math.min(100,Math.round(actual/period.goal.target*100)),reached:actual>=period.goal.target,remaining};
+}
+export function canEditFlexDay(habit,day,pauses=[],asOf=todayKey()){
+ if(!validDate(day)||day>asOf||day.slice(0,7)!==asOf.slice(0,7)||!revisionAt(habit,day)||habit.archived||habit.deletedAt||completedOn(habit)||habitBreakFilter(habit)(day)||isGlobalPauseDay(pauses,day,asOf))return false;
+ if((habit.deletionGaps??[]).some(g=>g.after<day&&day<g.before))return false;
+ return true;
+}
+export function newRevision(habit,input,asOf=todayKey()){
+ const goal=validateGoal(input),current=periodForDay(habit,asOf);if(!goal||!current)return null;
+ if(goal.period===current.goal.period&&goal.kind===current.goal.kind&&goal.target===current.goal.target&&goal.unit===current.goal.unit)
+  return habit.revisions.filter(r=>r.effectiveOn<=asOf);
+ const effectiveOn=addDaysToKey(current.end,1);
+ return [...habit.revisions.filter(r=>r.effectiveOn<=asOf),{...goal,effectiveOn}];
+}
+export function monthPeriods(habit,year,month,entries,asOf=todayKey()){
+ const start=formatDateKey(year,month,1),end=formatDateKey(year,month,daysInMonth(year,month));
+ const periods=new Map();
+ for(let day=start;day<=end&&day<=asOf;day=addDaysToKey(day,1)){
+  const result=flexibleResult(habit,entries,day,asOf);
+  if(result)periods.set(result.start,result);
+ }
+ return [...periods.values()];
+}
