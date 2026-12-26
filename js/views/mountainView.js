@@ -4,7 +4,6 @@ import { renderFlexibleSection,dailyLocalProgress } from "../components/flexible
 import { getFlexHabits } from "../state/flexibleHabits.js";
 import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
 import { animateNumber,completionHaptic } from "../components/motion.js";
-import { refreshIntelligence } from "../components/intelligencePanel.js";
 import { loadState } from "../state/storage.js";
 import { pauseStatus } from "../state/pause.js";
 import { ACHIEVEMENTS } from "../logic/achievements.js";
@@ -114,7 +113,6 @@ export function renderMountainView(container) {
   } else {
     renderFreshMountainView(container, stats, tKey, vm, viewedData);
   }
-  refreshIntelligence(container,stats.historyHabits,entriesByHabit,loadState().meta.globalPauses);
   renderFlexibleSection(container);
 }
 
@@ -130,7 +128,6 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
       <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
       <div id="smart-flex-section"></div>
-      <details class="intel-panel" id="habit-intelligence"></details>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div>
     </section>
@@ -244,7 +241,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
       }
     });
   } else todaySection.replaceChildren(nextList.content);
-  setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress);
+  setMountainProgress(container.querySelector(".mountain-svg"), viewedData.overallProgress,{emphasize:sameMonth});
   wireTodayList(container, stats, tKey);
 }
 

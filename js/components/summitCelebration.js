@@ -37,7 +37,7 @@ function showCelebration(record){
   <div class="summit-results" hidden>${summitCardHtml(record)}<button class="btn btn-primary btn-block" id="summit-save">Сохранить изображение</button><p class="summit-save-status" role="status"></p><button class="btn btn-block" id="summit-celebration-ok">Готово</button></div></div>`;
  const dialog=root.firstElementChild,scene=dialog.querySelector(".summit-cinematic"),results=dialog.querySelector(".summit-results");
  let timer, markerTimer;
- const skip=()=>{clearTimeout(timer);clearTimeout(markerTimer);scene.hidden=true;results.hidden=false;dialog.querySelector("#summit-save").focus();};
+ const skip=()=>{clearTimeout(timer);clearTimeout(markerTimer);scene.querySelector("svg")?.classList.remove("world-moving");scene.hidden=true;results.hidden=false;dialog.querySelector("#summit-save").focus();};
  const close=()=>{clearTimeout(timer);clearTimeout(markerTimer);document.removeEventListener("keydown",keyHandler);document.removeEventListener("visibilitychange",visibility);root.innerHTML="";if(app)app.inert=false;syncLivingWorld();active=false;previousFocus?.isConnected&&previousFocus.focus();};
  const keyHandler=e=>{if(e.key==="Escape"){results.hidden?skip():close();}else if(e.key==="Tab"){const buttons=[...dialog.querySelectorAll("button")].filter(b=>!b.closest("[hidden]"));if(buttons.length&&((e.shiftKey&&document.activeElement===buttons[0])||(!e.shiftKey&&document.activeElement===buttons.at(-1)))){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();}}};
  const visibility=()=>{if(document.hidden)skip();};

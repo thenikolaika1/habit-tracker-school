@@ -58,14 +58,20 @@ async function shot(page,name){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try {for(const theme of ["light","dark"]){
   const {context,page,errors}=await setup(browser,"http://127.0.0.1:"+server.address().port+"/after/",theme);
-  const panel=page.locator("#habit-intelligence");
-  await panel.locator("summary").click();await panel.locator(".intel-chart").first().waitFor();
-  assert.equal(await panel.locator(".intel-column").count(),31);
-  assert.ok(await panel.locator(".intel-week strong").innerText()!=="—");
-  await panel.scrollIntoViewIfNeeded();await page.locator(".app-toast.is-visible").waitFor({state:"hidden"});
-  await shot(page,"intelligence-"+theme);
-  const input=page.locator('.today-item[data-habit-id="read"] input');await input.fill("0");await input.press("Enter");
-  assert.equal(await panel.evaluate(el=>el.open),true);
-  assert.deepEqual(errors,[]);await context.close();console.log("PASS intelligence "+theme+": open, graphs, update, no errors");
+  // v65 removes the extended panel by design, without deleting its
+  // domain module. Compare that module against the v64 fixture if supplied.
+  assert.equal(await page.locator("#habit-intelligence").count(),0);
+  const calculate=async p=>p.evaluate(async()=>{
+    const {computeIntelligence}=await import("./js/logic/intelligence.js");
+    const {loadState}=await import("./js/state/storage.js");
+    const s=loadState();return computeIntelligence(s.habits,s.entries,s.meta.globalPauses);
+  });
+  const current=await calculate(page);assert.ok(current.week.planned>0);
+  if(before){
+    const baseline=await setup(browser,"http://127.0.0.1:"+server.address().port+"/before/",theme);
+    assert.deepEqual(current,await calculate(baseline.page));assert.deepEqual(baseline.errors,[]);await baseline.context.close();
+  }
+  await page.locator("#progress-calendar-section").waitFor();await page.locator("#progress-habits-summary-section").waitFor();
+  assert.deepEqual(errors,[]);await context.close();console.log("PASS intelligence "+theme+": panel absent, core analytics unchanged, calendar and monthly statistics preserved");
  }}finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -10,7 +10,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.3 · Smart Habits (PWA v64, тестовая)";
+const APP_VERSION = "3.4 · Living Mountain 2.0 (PWA v65)";
 
 function updateSettings(patch) {
   const state = loadState();

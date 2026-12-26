@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v63) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v64) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -411,7 +411,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v64"));
+    assert.ok(initial.names.includes("habit-tracker-school-v65"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -440,19 +440,33 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v(5[1-9]|6[0123])$/);
+    assert.match(previousCache, /^habit-tracker-school-v(5[1-9]|6[01234])$/);
     assert.deepEqual(extraCaches, []);
     // Persist an actual previous-version snapshot before the replacement (not just a
     // raw pre-migration fixture). Include all user data, not only entries.
-    if(previousCache.endsWith("v63")){
+    if(previousCache.endsWith("v63")||previousCache.endsWith("v64")){
       await page.evaluate(async()=>{
         const {addFlexHabit,setFlexEntry,updateFlexHabit}=await import("./js/state/flexibleHabits.js");
         const {todayKey}=await import("./js/logic/dateUtils.js");
         const input={name:"Тренировки",period:"week",kind:"count",target:3,unit:"раз"};
-        const h=addFlexHabit(input);if(!h||!setFlexEntry(h.id,todayKey(),2)||!updateFlexHabit(h.id,{...input,target:5}))throw Error("Could not seed v63 habit");
+        const h=addFlexHabit(input);if(!h||!setFlexEntry(h.id,todayKey(),2)||!updateFlexHabit(h.id,{...input,target:5}))throw Error("Could not seed previous flexible habit");
+      });
+    }
+    if(previousCache.endsWith("v64")){
+      // The weekly v64 target was edited from 3 to 5 with two marks retained.
+      // Advance beyond Sunday so the past result is actually settled.
+      await page.clock.setFixedTime(new Date("2026-11-30T12:00:00Z"));
+      await page.reload();
+      await page.evaluate(async()=>{
+        const {addFlexHabit,setFlexEntry}=await import("./js/state/flexibleHabits.js");
+        const {todayKey}=await import("./js/logic/dateUtils.js");
+        const h=addFlexHabit({name:"Страницы",period:"month",kind:"value",unit:"стр",target:300});
+        if(!h||!setFlexEntry(h.id,todayKey(),100))throw Error("Could not seed monthly habit");
       });
     }
     await page.evaluate(async()=>{const {loadState,saveState}=await import("./js/state/storage.js");saveState(loadState());});
+    const previousStats=previousCache.endsWith("v64")?await page.evaluate(async()=> (await import("./js/state/derive.js")).getAppStats().stats):null;
+
     const previousSave=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -463,7 +477,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await reloaded;
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(241, 240, 229)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v64"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v65"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     const migrated=await page.evaluate(async()=> (await import("./js/state/storage.js")).loadState());
@@ -483,6 +497,13 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
         return flexibleResult(h,s.flexEntries[h.id]).actual;
       });assert.equal(value,2);
     }
+    if(previousCache.endsWith("v64")){
+      assert.deepEqual(migrated.flexHabits,previousSave.flexHabits);
+      assert.deepEqual(migrated.flexEntries,previousSave.flexEntries);
+      assert.equal(migrated.flexHabits[0].targetChanges[0].to,5);
+      assert.equal(migrated.flexHabits[0].settlements["2026-11-29"].actual,2);
+      assert.deepEqual(await page.evaluate(async()=> (await import("./js/state/derive.js")).getAppStats().stats),previousStats);
+    }
     await context.setOffline(true);
     await page.reload();
     const landscapeAvailable = await page.evaluate(async () => {
@@ -493,7 +514,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await complete(page, "vitamin");
     await tab(page,"progress");await page.locator("#progress-month-picker").click();await page.locator(".date-picker-panel").waitFor();await page.locator(".date-picker-now").click();await page.locator(".date-picker-layer").waitFor({state:"detached"});
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v64, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v65, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();
