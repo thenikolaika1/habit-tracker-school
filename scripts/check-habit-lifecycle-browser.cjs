@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v55) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v56) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -196,6 +196,73 @@ async function checkLifecycle(browser, base, profile, label) {
   }
 }
 
+// Check the real app in both themes and at common iPhone viewport widths.
+// Desktop browser emulation has no hardware home indicator, so explicitly
+// exercise the same CSS safe-area variable with 0 and 34 CSS px.
+async function checkTabBar(browser, base) {
+  const routes = ["challenges", "habits", "progress", "achievements", "settings"];
+  const labels = ["Испытания", "Привычки", "Прогресс", "Достижения", "Настройки"];
+  for (const width of [320, 375, 390, 430]) {
+    const context = await browser.newContext({ ...devices["iPhone 13"],
+      viewport: { width, height: 844 }, timezoneId: "UTC", reducedMotion: "reduce" });
+    try {
+      const { page, errors } = await startPage(context, base);
+      for (const theme of ["light", "dark"]) {
+        await tab(page, "settings");
+        await page.locator(`#theme-picker button[data-value="${theme}"]`).click();
+        assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
+        for (const inset of [0, 34]) {
+          await page.evaluate((px) => document.documentElement.style.setProperty("--tabbar-safe-bottom", `${px}px`), inset);
+          for (const route of routes) {
+            await tab(page, route);
+            await page.waitForFunction((route) => location.hash === `#/${route}` &&
+              document.querySelector(`.tab-item[aria-current="page"]`)?.getAttribute("href") === `#/${route}`, route);
+            const layout = await page.evaluate(() => {
+              const box = (node) => { const { x, y, width, height, right, bottom } = node.getBoundingClientRect(); return { x, y, width, height, right, bottom }; };
+              const nav = document.querySelector(".tabbar");
+              return { nav: box(nav), inner: box(nav.firstElementChild), view: box(document.querySelector("#view-container")),
+                viewport: { width: innerWidth, height: innerHeight },
+                items: [...nav.querySelectorAll(".tab-item")].map((item) => {
+                  const icon = item.querySelector(".tab-icon"), svg = icon.querySelector("svg"), label = item.lastElementChild;
+                  const range = document.createRange(); range.selectNodeContents(label);
+                  return { item: box(item), icon: box(icon), svg: box(svg), label: box(label), text: box(range),
+                    clipped: label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1,
+                    textValue: label.textContent, current: item.getAttribute("aria-current"), iconBackground: getComputedStyle(icon).backgroundColor };
+                }) };
+            });
+            const tag = `${width}px ${theme} inset=${inset} ${route}`;
+            assert.equal(layout.items.length, 5, tag);
+            assert.deepEqual(layout.items.map(i => i.textValue), labels, tag);
+            assert.equal(layout.items.filter(i => i.current === "page").length, 1, tag);
+            assert.ok(Math.abs(layout.nav.bottom - layout.viewport.height) <= 1, tag + " nav at viewport bottom");
+            assert.ok(Math.abs(layout.inner.height - 66) <= 1, tag + " bar height");
+            assert.ok(Math.abs(layout.nav.bottom - layout.inner.bottom - inset) <= 1, tag + " safe area");
+            assert.ok(layout.view.bottom <= layout.nav.y + 1, tag + " no overlap");
+            const first = layout.items[0];
+            for (const i of layout.items) {
+              assert.ok(i.item.width >= 44 && i.item.height >= 44, tag + " hit target");
+              assert.ok(Math.abs(i.item.width - first.item.width) <= 1, tag + " equal columns");
+              assert.ok(!i.clipped && i.text.width <= i.item.width + 1 && i.text.x >= i.item.x - 1 && i.text.right <= i.item.right + 1, tag + " full label " + i.textValue);
+              assert.ok(i.text.bottom <= i.item.bottom + 1 && i.text.y >= i.icon.bottom - 1, tag + " label vertical fit");
+              assert.ok(i.svg.height === 23 && i.svg.width === 23, tag + " icon size");
+              assert.ok(Math.abs(i.svg.y - first.svg.y) <= 1 && Math.abs(i.label.y - first.label.y) <= 1, tag + " aligned icons and labels");
+              assert.ok(Math.abs(i.svg.x + i.svg.width / 2 - i.item.x - i.item.width / 2) <= 1, tag + " horizontal centering");
+              assert.equal(i.iconBackground !== "rgba(0, 0, 0, 0)", i.current === "page", tag + " active icon highlight");
+            }
+          }
+          if (width === 390 && inset === 34) {
+            await tab(page, "progress");
+            await page.locator('.tab-item[href="#/progress"][aria-current="page"]').waitFor();
+            await capture(page, `tabbar-${theme}-iphone`);
+          }
+        }
+      }
+      assert.deepEqual(errors, []);
+      console.log(`PASS navigation ${width}px: both themes, safe-area 0/34px, all five tabs, labels and alignment`);
+    } finally { await context.close(); }
+  }
+}
+
 async function checkIsolation(browser, base) {
   const context = await browser.newContext();
   try {
@@ -220,7 +287,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v56"));
+    assert.ok(initial.names.includes("habit-tracker-school-v57"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -249,7 +316,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v5[1-5]$/);
+    assert.match(previousCache, /^habit-tracker-school-v5[1-6]$/);
     assert.deepEqual(extraCaches, []);
     const settings = "#/settings";
     await page.goto(base + settings);
@@ -260,7 +327,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await reloaded;
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(252, 250, 245)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v56"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v57"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     await context.setOffline(true);
@@ -272,7 +339,7 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v56, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v57, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();
@@ -316,6 +383,7 @@ async function main() {
     browser = process.env.BROWSER === "webkit"
       ? await webkit.launch()
       : await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+    await checkTabBar(browser, base);
     await checkLifecycle(browser, base, { viewport: { width: 1440, height: 900 } }, "desktop");
     await checkLifecycle(browser, base, devices["iPhone 13"], "iphone");
     await checkIsolation(browser, base);

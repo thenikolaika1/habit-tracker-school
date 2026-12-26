@@ -3,51 +3,60 @@
  * base.css) — not position:fixed, so it can't be knocked off the
  * viewport by an ancestor transform; it's just always the last thing in
  * a full-height column whose only scrolling region is #view-container. */
+#tabbar-container {
+  flex: 0 0 auto;
+}
+
 .tabbar {
-  flex-shrink: 0;
   z-index: var(--z-tabbar);
   display: flex;
   justify-content: center;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--tabbar-safe-bottom);
 }
 
 .tabbar-inner {
   width: 100%;
   max-width: var(--app-width);
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   height: var(--tabbar-height);
-  padding: 5px 6px;
-  gap: 2px;
+  padding: 4px max(4px, env(safe-area-inset-right, 0px)) 4px max(4px, env(safe-area-inset-left, 0px));
 }
 
 .tab-item {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 2px;
   border-radius: 16px;
   background: none;
   border: none;
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: clamp(9px, 2.65vw, 10px);
   font-weight: 600;
-  padding: var(--space-2) 2px;
+  padding: 2px 0;
   transition: color 160ms ease, background-color 160ms ease;
 }
 
 .tab-item span:last-child {
+  flex: 0 0 auto;
+  line-height: 1.2;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: center;
   max-width: 100%;
 }
 
 .tab-item .tab-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 31px;
+  border-radius: 12px;
   line-height: 1;
 }
 
@@ -57,8 +66,16 @@
   display: block;
 }
 
+.tab-item .tab-icon-svg {
+  width: 23px;
+  height: 23px;
+}
+
 .tab-item.is-active {
   color: var(--color-accent-dark);
+}
+
+.tab-item.is-active .tab-icon {
   background: var(--color-accent-soft);
 }
 
@@ -100,7 +117,7 @@
 .fab {
   position: fixed;
   right: calc(var(--space-5) + max(0px, (100% - var(--app-width)) / 2));
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--space-4));
+  bottom: calc(var(--tabbar-height) + var(--tabbar-safe-bottom) + var(--space-4));
   width: 56px;
   height: 56px;
   border-radius: 18px;
@@ -908,7 +925,7 @@
   position: fixed;
   pointer-events: none;
   left: 50%;
-  bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 16px);
+  bottom: calc(var(--tabbar-height) + var(--tabbar-safe-bottom) + 16px);
   background: var(--color-accent-dark);
   color: var(--color-accent-contrast);
   padding: 12px 18px;
@@ -1471,12 +1488,6 @@
 .card,.stat-pill,.media-card,.achievement-tile,.day-pill,.today-item,.modal-sheet {box-shadow:none}
 .settings-row,.today-item,.achievement-tile,.day-pill,.habit-card,.month-summary,.month-habits-summary {border:0;border-bottom:1px solid var(--color-border);border-radius:0;background:transparent}
 .habit-card,.settings-row,.today-item,.achievement-tile {padding-inline:0}
-.tab-item.is-active {background:transparent}
-.tab-item .tab-icon {padding:4px 10px;border-radius:12px}
-.tab-item.is-active .tab-icon {background:var(--color-accent-soft)}
-.tabbar-inner {gap:0}
-.tab-item {gap:0}
-.tab-item .tab-icon-svg {width:23px;height:23px}
 .ridge-top,.ridge-top b,.section-line,.cal-nav {display:flex;align-items:center}
 .ridge-top,.section-line {justify-content:space-between;gap:5px}
 .ridge-top {margin-bottom:26px;font-size:15px}

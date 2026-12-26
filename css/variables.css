@@ -47,6 +47,7 @@
   --shadow-sm: 0 2px 3px rgba(64, 51, 28, 0.04), 0 5px 14px rgba(64, 51, 28, 0.06);
   --shadow-md: 0 14px 40px rgba(64, 51, 28, 0.15);
   --tabbar-height: 66px;
+  --tabbar-safe-bottom: env(safe-area-inset-bottom, 0px);
   --header-height: 56px;
   --app-width: 480px;
 

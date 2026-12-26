@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "habit-tracker-school-v";
-const CACHE_NAME = `${CACHE_PREFIX}56`;
+const CACHE_NAME = `${CACHE_PREFIX}57`;
 
 const APP_SHELL = [
   "./",
