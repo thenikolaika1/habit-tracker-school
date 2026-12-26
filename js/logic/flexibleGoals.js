@@ -7,7 +7,9 @@ export function validDate(key){
  if(typeof key!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;
  return dateKeyFromDate(new Date(key+"T12:00:00"))===key;
 }
-export function validateGoal({period,kind,target,unit}){
+export function validateGoal(input){
+ if(!input||typeof input!=="object")return null;
+ const {period,kind,target,unit}=input;
  const n=Number(target);
  if(!Object.hasOwn(PERIODS,period)||!["count","value"].includes(kind)||!Number.isFinite(n)||n<=0||n>1e9||kind==="count"&&!Number.isSafeInteger(n))return null;
  if(kind==="value"&&(!String(unit??"").trim()||String(unit).trim().length>30))return null;
@@ -42,7 +44,7 @@ export function flexibleResult(habit,entries,day=todayKey(),asOf=todayKey()){
  // Avoid binary rounding in display/completion for decimal values.
  actual=Math.round(actual*1e9)/1e9;
  let remaining=0;for(let key=asOf>period.start?asOf:period.start;key<=period.end;key=addDaysToKey(key,1))remaining++;
- return {...period,actual,percent:Math.min(100,Math.round(actual/period.goal.target*100)),reached:actual>=period.goal.target,remaining};
+ return {...period,actual,percent:actual>=period.goal.target?100:Math.min(99,Math.round(actual/period.goal.target*100)),reached:actual>=period.goal.target,remaining};
 }
 export function canEditFlexDay(habit,day,pauses=[],asOf=todayKey()){
  if(!validDate(day)||day>asOf||day.slice(0,7)!==asOf.slice(0,7)||!revisionAt(habit,day)||habit.archived||habit.deletedAt||completedOn(habit)||habitBreakFilter(habit)(day)||isGlobalPauseDay(pauses,day,asOf))return false;
@@ -60,8 +62,27 @@ export function monthPeriods(habit,year,month,entries,asOf=todayKey()){
  const start=formatDateKey(year,month,1),end=formatDateKey(year,month,daysInMonth(year,month));
  const periods=new Map();
  for(let day=start;day<=end&&day<=asOf;day=addDaysToKey(day,1)){
+  if(habitBreakFilter(habit)(day)||(habit.deletionGaps??[]).some(g=>g.after<day&&day<g.before)||(habit.deletedAt&&day>dateKeyFromDate(new Date(habit.deletedAt))))continue;
   const result=flexibleResult(habit,entries,day,asOf);
   if(result)periods.set(result.start,result);
  }
  return [...periods.values()];
+}
+
+// Daily goal history is a presentation layer on top of the legacy marks.
+// The global daily interpretation (boolean / positive numeric) is unchanged.
+export function dailyGoalAt(habit,day=todayKey()){
+ if(Array.isArray(habit.goalHistory)){
+  const revision=habit.goalHistory.filter(r=>r.effectiveOn<=day).at(-1);if(revision)return revision;
+ }
+ return {period:"day",kind:habit.goalKind??(habit.type==="boolean"?"count":"value"),target:habit.type==="boolean"?1:habit.target??null,unit:habit.unit||"раз"};
+}
+export function dailyGoalRevision(habit,input,day=todayKey()){
+ const goal=validateGoal(input);if(!goal)return null;
+ const current=dailyGoalAt(habit,day);
+ const history=habit.goalHistory?.filter(r=>r.effectiveOn<=day)??[{...current,effectiveOn:dateKeyFromDate(new Date(habit.createdAt))}];
+ if(current.kind===goal.kind&&current.target===goal.target&&current.unit===goal.unit)return history;
+ // Existing daily entries keep their original goal. A revised target
+ // becomes effective tomorrow; the legacy analytics target is not rewritten.
+ return [...history,{...goal,effectiveOn:addDaysToKey(day,1)}];
 }

@@ -1,3 +1,5 @@
+import { getFlexHabit } from "../state/flexibleHabits.js";
+import { renderFlexibleCalendar } from "./flexibleCalendarView.js";
 import { uiIcon } from "../uiIcons.js";
 import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
 import { getHabit } from "../state/habits.js";
@@ -16,6 +18,7 @@ const WEEKDAY_SHORT = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]; 
 const viewMonthByHabit = new Map();
 
 export function renderCalendarView(container, { habitId }) {
+  if(getFlexHabit(habitId))return renderFlexibleCalendar(container,habitId);
   const habit = getHabit(habitId);
   if (!habit) {
     location.hash = "#/habits";

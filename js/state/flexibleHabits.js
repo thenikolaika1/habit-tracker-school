@@ -1,11 +1,11 @@
 // Flexible habits deliberately live in a separate ledger. No legacy caller
 // of getHabits()/getEntriesByHabit() or reward formulas can see these rows.
 import {loadState,saveState,generateId} from "./storage.js";
-import {todayKey,completedOn,completionBreaks} from "../logic/dateUtils.js";
+import {todayKey,completedOn,completionBreaks,dateKeyFromDate} from "../logic/dateUtils.js";
 import {validateGoal,validDate,revisionAt,canEditFlexDay,newRevision} from "../logic/flexibleGoals.js";
 const colors=["#39733e","#3a7bd5","#997449","#7a5cd6"];
 export function migrateFlexible(raw){
- const habits=[],entries={},seen=new Set();
+ const habits=[],entries={},seen=new Set((Array.isArray(raw?.habits)?raw.habits:[]).map(h=>h?.id));
  for(const h of Array.isArray(raw?.flexHabits)?raw.flexHabits:[]){
   if(!h||typeof h.id!=="string"||!/^flex_[a-z0-9]+$/i.test(h.id)||seen.has(h.id)||typeof h.name!=="string"||!h.name.trim())continue;
   const revisions=[];
@@ -72,7 +72,7 @@ export function archiveFlexHabit(id){return patch(id,{archived:true});}
 export function deleteFlexHabit(id){return patch(id,{deletedAt:new Date().toISOString()});}
 export function restoreFlexHabit(id){
  const h=getFlexHabit(id);if(!h?.deletedAt)return false;
- const after=h.deletedAt.slice(0,10),before=todayKey(),deletionGaps=[...(h.deletionGaps??[])];if(after<before)deletionGaps.push({after,before});
+ const after=dateKeyFromDate(new Date(h.deletedAt)),before=todayKey(),deletionGaps=[...(h.deletionGaps??[])];if(after<before)deletionGaps.push({after,before});
  return patch(id,{deletedAt:null,deletionGaps});
 }
 export function deleteFlexPermanently(id){

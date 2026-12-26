@@ -27,6 +27,7 @@ export function setEntry(habitId, dateKey, value) {
   if (isGlobalPauseDay(state.meta.globalPauses, dateKey)) return;
   const habit = state.habits.find((h) => h.id === habitId);
   if (habit && (habit.deletedAt || completedOn(habit) || habitBreakFilter(habit)(dateKey))) return;
+  if(habit?.goalKind==="count"&&habit.type==="numeric"&&value!==null&&value!==false&&value!==undefined&&value!==""&&!([].concat(value).every(n=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0)))return false;
   if (!state.entries[habitId]) state.entries[habitId] = {};
 
   const isEmptySets = Array.isArray(value) && value.length === 0;

@@ -20,7 +20,7 @@ let active=null, previousFocus=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function startOnboarding({force=false}={}){
  const state=loadState();if(active||(!force&&state.meta.onboardingCompleted))return;
- active={step:0,name:"",done:false,replay:force||state.habits.length>0};
+ active={step:0,name:"",done:false,replay:force||state.habits.length>0||state.flexHabits.length>0};
  previousFocus=document.activeElement;document.getElementById("app").inert=true;syncLivingWorld();mount();
  document.addEventListener("keydown",keyHandler);
 }
@@ -37,7 +37,7 @@ function keyHandler(e){
 function finish(create,mark=false){
  if(!active)return;
  const state=loadState();
- if(create&&!active.replay&&!state.habits.length&&active.name.trim()){
+ if(create&&!active.replay&&!state.habits.length&&!state.flexHabits.length&&active.name.trim()){
   const habit=addHabit({name:active.name.trim(),type:"boolean"},{requirePersistence:true,markToday:mark,finishOnboarding:true});
   if(!habit){document.querySelector("#tour-status").textContent="Не удалось сохранить привычку. Проверь свободное место и попробуй снова.";return;}
  }else if(!state.meta.onboardingCompleted&&!saveState({...state,meta:{...state.meta,onboardingCompleted:true}},{requirePersistence:true})){
@@ -58,7 +58,7 @@ function mount(){
   :step===3?`<div class="tour-demo tour-habit"><div><small>Учебная привычка</small><b>${esc(active.name)}</b></div><button id="tour-mark" type="button" class="today-check ${active.done?"is-done":""}" aria-pressed="${active.done}" aria-label="Отметить в обучении">${uiIcon(active.done?"check":"plus")}</button></div>`
   :step===5?`<div class="tour-medals">${["01","06","10"].map(m=>summitMedal("2026-"+m,"tour")).join("")}</div>`
   :`<div class="tour-done">${uiIcon("check")}</div>`;
- const allowSave=step===6&&!active.replay&&!loadState().habits.length;
+ const allowSave=step===6&&!active.replay&&!loadState().habits.length&&!loadState().flexHabits.length;
  const paused=isGlobalPauseDay(loadState().meta.globalPauses,todayKey());
  root.innerHTML=`<div class="living-tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
  <div class="tour-card"><header class="tour-top"><span>HABIT MOUNTAIN <b>3.0</b></span><span>${step+1} / 7</span></header>

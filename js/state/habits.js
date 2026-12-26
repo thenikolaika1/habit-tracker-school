@@ -24,9 +24,7 @@ export function getHabit(id) {
 // progulka.png/meditaciya.png regardless of what the habit is actually about.
 const DEFAULT_ICONS = ["⭐", "🌱", "🎯", "☀️", "🔥", "🎨", "🌍", "🧠"];
 
-export function addHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "", goalKind = null }, { requirePersistence = false, markToday = false, finishOnboarding = false } = {}) {
-  const original = loadState();
-  const state = requirePersistence ? {...original,meta:{...original.meta},habits:[...original.habits],entries:{...original.entries}} : original;
+export function makeDailyHabit({ name, type, unit = "", target = null, color = null, icon = null, description = "", goalKind = null }, state=loadState()) {
   const habit = {
     id: generateId("hb"),
     name: name.trim(),
@@ -51,6 +49,12 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     // "Удалённые привычки", the day-summary popup) with a "(удалена)" tag.
     deletedAt: null,
   };
+  return habit;
+}
+export function addHabit(input, { requirePersistence = false, markToday = false, finishOnboarding = false } = {}) {
+  const original=loadState();
+  const state=requirePersistence?{...original,meta:{...original.meta},habits:[...original.habits],entries:{...original.entries}}:original;
+  const habit=makeDailyHabit(input,state);
   if (state.meta.firstAscentStart === null && state.habits.length === 0) {
     state.meta.firstAscentStart = dateKeyFromDate(new Date(habit.createdAt));
   }

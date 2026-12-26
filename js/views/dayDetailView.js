@@ -1,3 +1,4 @@
+import {dailyLocalProgress} from "../components/flexibleCards.js";
 import { uiIcon } from "../uiIcons.js";
 import { setEntry } from "../state/entries.js";
 import { openModal } from "../components/modal.js";
@@ -31,6 +32,7 @@ export function openDayDetail(habit, dateKey, currentValue) {
     title: habit.name,
     bodyHtml: `
       <p class="day-detail-date">${formatDateLong(dateKey)}</p>
+      ${habit.goalKind?dailyLocalProgress(habit,currentValue,dateKey):""}
       ${bodyHtml}
       <div class="modal-actions">
         <button type="button" class="btn btn-block" id="day-detail-save">Сохранить</button>

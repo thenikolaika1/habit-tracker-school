@@ -1,3 +1,5 @@
+import { renderFlexibleSection,dailyLocalProgress } from "../components/flexibleCards.js";
+import { getFlexHabits } from "../state/flexibleHabits.js";
 import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
 import { animateNumber,completionHaptic } from "../components/motion.js";
 import { refreshIntelligence } from "../components/intelligencePanel.js";
@@ -112,6 +114,7 @@ export function renderMountainView(container) {
     renderFreshMountainView(container, stats, tKey, vm, viewedData);
   }
   refreshIntelligence(container,stats.historyHabits,entriesByHabit,loadState().meta.globalPauses);
+  renderFlexibleSection(container);
 }
 
 function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
@@ -124,7 +127,8 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
       <div class="mountain-wrap"><div class="mountain-progress-caption"><strong id="stat-progress-pct">${progressPct}%</strong>пройдено за месяц<small class="world-caption"></small></div>${buildMountainSvg(viewedData.overallProgress)}</div>
       <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
       <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
-      <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0)}</div>
+      <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
+      <div id="smart-flex-section"></div>
       <details class="intel-panel" id="habit-intelligence"></details>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month)}</div>
@@ -214,7 +218,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   } else summary.replaceChildren(draft.content);
 
   const todaySection = container.querySelector("#today-section");
-  const nextToday=stats.activeHabits.length===0?emptyTodayHtml(stats.historyHabits.length>0):todayListHtml(stats,tKey);
+  const nextToday=stats.activeHabits.length===0?emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0):todayListHtml(stats,tKey);
   const nextList=document.createElement("template"); nextList.innerHTML=nextToday;
   const oldItems=todaySection.querySelectorAll(".today-item"), newItems=nextList.content.querySelectorAll(".today-item");
   if(oldItems.length && oldItems.length===newItems.length &&
@@ -226,6 +230,7 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
         const target=item.querySelector(part), next=fresh.querySelector(part);
         if(target.textContent!==next.textContent) target.textContent=next.textContent;
       }
+      const smart=item.querySelector(".smart-daily-slot"),nextSmart=fresh.querySelector(".smart-daily-slot");if(smart&&nextSmart&&smart.innerHTML!==nextSmart.innerHTML)smart.innerHTML=nextSmart.innerHTML;
       const btn=item.querySelector(".today-check"), nextBtn=fresh.querySelector(".today-check");
       if(btn.getAttribute("aria-pressed")!==nextBtn.getAttribute("aria-pressed")){
         btn.setAttribute("aria-pressed",nextBtn.getAttribute("aria-pressed"));btn.innerHTML=nextBtn.innerHTML;
@@ -331,7 +336,7 @@ function emptyTodayHtml(hasHistory) {
   return `
     <div class="empty-state card">
       <span class="empty-symbol">${uiIcon("mountain")}</span>
-      <p>${hasHistory
+      <p>${getFlexHabits().length?"Нет ежедневных привычек. Гибкие цели отображаются ниже отдельно.":hasHistory
         ? "Сегодня нет активных привычек. Управляйте ими на вкладке «Привычки»."
         : "Пока нет привычек. Добавьте первую на вкладке «Привычки», чтобы начать восхождение."}</p>
     </div>`;
@@ -402,7 +407,7 @@ function todayListHtml(stats, tKey) {
           ${avatar}
           <div class="today-item-body">
             <div class="today-item-name">${escapeHtml(habit.name)}</div>
-            <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div>
+            <div class="today-item-streak">${currentStreak > 0 ? `${currentStreak} дн. подряд` : habit.unit || "Введите число"}</div><div class="smart-daily-slot">${habit.goalKind?dailyLocalProgress(habit,value,tKey):""}</div>
           </div>
           <input class="today-item-input" type="number" min="0" inputmode="numeric" aria-label="Значение привычки" data-action="number" value="${value == null ? "" : getNumericTotal(value)}" placeholder="0" />
           <button type="button" class="${checkClass}" data-action="toggle" aria-label="Изменить отметку" aria-pressed="${done}">${done ? uiIcon("check") : ""}</button>

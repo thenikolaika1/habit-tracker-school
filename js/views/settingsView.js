@@ -1,3 +1,4 @@
+import {getFlexHabits,getFlexHabit,restoreFlexHabit,deleteFlexPermanently} from "../state/flexibleHabits.js";
 import { natureHeader } from "../components/natureHeader.js";
 import { pauseStatus, changeGlobalPause } from "../state/pause.js";
 import { uiIcon } from "../uiIcons.js";
@@ -9,7 +10,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.1 · Premium Calendar (PWA v62)";
+const APP_VERSION = "3.3 · Smart Habits (PWA v63, тестовая)";
 
 function updateSettings(patch) {
   const state = loadState();
@@ -24,7 +25,7 @@ export function renderSettingsView(container) {
   // sets deletedAt, the entries/habit object itself are untouched, so
   // there's always a real record to show here for as long as the habit
   // isn't permanently removed via deleteHabitPermanently() below.
-  const deletedHabits = getHabits({ includeDeleted: true, includeCompleted: true })
+  const deletedHabits = [...getHabits({ includeDeleted: true, includeCompleted: true }),...getFlexHabits({includeDeleted:true,includeCompleted:true})]
     .filter((h) => h.deletedAt)
     .sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
 
@@ -261,14 +262,14 @@ function wireSettings(container) {
     // wiping something) — an uploaded file is no more trustworthy than
     // whatever was already on disk.
     const imported = migrate(parsed);
-    if (imported.habits.length === 0 && Object.keys(imported.entries).length === 0 && imported.meta.globalPauses.length === 0) {
+    if (imported.habits.length === 0 && imported.flexHabits.length === 0 && Object.keys(imported.entries).length === 0 && imported.meta.globalPauses.length === 0) {
       showToast("В файле не нашлось ни одной привычки — импорт отменён");
       return;
     }
 
     openConfirm({
       title: "Заменить текущие данные?",
-      message: `Импорт заменит ВСЁ, что сейчас есть в приложении на этом устройстве (привычек в файле: ${imported.habits.length}), содержимым выбранного файла. Текущие данные будут потеряны, если вы не экспортировали их отдельно. Это нельзя отменить.`,
+      message: `Импорт заменит ВСЁ, что сейчас есть в приложении на этом устройстве (привычек в файле: ${imported.habits.length+imported.flexHabits.length}), содержимым выбранного файла. Текущие данные будут потеряны, если вы не экспортировали их отдельно. Это нельзя отменить.`,
       confirmLabel: "Заменить",
       danger: true,
       onConfirm: () => {
@@ -284,7 +285,7 @@ function wireSettings(container) {
     const name = row.querySelector(".settings-row-title").textContent;
 
     row.querySelector('[data-action="restore"]').addEventListener("click", () => {
-      restoreHabit(habitId);
+      getFlexHabit(habitId)?restoreFlexHabit(habitId):restoreHabit(habitId);
       showToast(`«${name}» восстановлена`);
     });
 
@@ -295,7 +296,7 @@ function wireSettings(container) {
         confirmLabel: "Удалить навсегда",
         danger: true,
         onConfirm: () => {
-          deleteHabitPermanently(habitId);
+          getFlexHabit(habitId)?deleteFlexPermanently(habitId):deleteHabitPermanently(habitId);
         },
       });
     });

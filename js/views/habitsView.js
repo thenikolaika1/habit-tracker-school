@@ -1,3 +1,7 @@
+import {getFlexHabits,getFlexHabit,addFlexHabit,updateFlexHabit,completeFlexHabit,resumeFlexHabit,archiveFlexHabit,deleteFlexHabit} from "../state/flexibleHabits.js";
+import {flexCardHtml,wireFlexCards,dailyLocalProgress} from "../components/flexibleCards.js";
+import {validateGoal,dailyGoalAt,dailyGoalRevision,PERIODS} from "../logic/flexibleGoals.js";
+import {convertGoal} from "../state/goalTransitions.js";
 import { completionHaptic } from "../components/motion.js";
 import { natureHeader } from "../components/natureHeader.js";
 import { uiIcon } from "../uiIcons.js";
@@ -35,7 +39,7 @@ export function renderHabitsView(container) {
   const search = container.querySelector("#habit-search")?.value ?? "";
   const pause = pauseStatus();
   const completedOpen = container.querySelector(".completed-habits")?.open;
-  const allHabits = getHabits({ includeCompleted: true });
+  const allHabits = [...getHabits({ includeCompleted: true }),...getFlexHabits({includeCompleted:true})];
   const habits = allHabits.filter((habit) => !completedOn(habit));
   const finished = allHabits.filter(completedOn).sort((a, b) => completedOn(b).localeCompare(completedOn(a)));
 
@@ -62,7 +66,7 @@ export function renderHabitsView(container) {
   wireHabitsList(container);
   container.querySelectorAll("[data-resume-habit]").forEach((button, index) => {
     button.addEventListener("click", () => {
-      if (!resumeHabit(finished[index].id)) showToast("Не удалось возобновить привычку");
+      if (!(getFlexHabit(finished[index].id)?resumeFlexHabit(finished[index].id):resumeHabit(finished[index].id))) showToast("Не удалось возобновить привычку");
     });
   });
   wirePhotoFallback(container);
@@ -113,6 +117,7 @@ function completedHabitsHtml(habits, open) {
 }
 
 function wireHabitsList(container) {
+  wireFlexCards(container,openEditHabitModal);
   container.querySelectorAll(".habit-card").forEach(card=>{
     const id=card.dataset.habitId;
     const toggle=card.querySelector(".habit-expand");
@@ -160,9 +165,11 @@ function habitsListHtml(habits) {
   const tKey = todayKey();
   const items = habits
     .map((habit) => {
+      if(habit.revisions)return "<li>"+flexCardHtml(habit,{edit:true})+"</li>";
       const entries = getEntriesForHabit(habit.id);
       const streak = computeCurrentStreak(habit, entries);
-      const meta = habit.type==="numeric" ? (habit.target ? escapeHtml(String(habit.target))+" "+escapeHtml(habit.unit||"")+" / день" : "Числовая · "+escapeHtml(habit.unit||"")) : "Каждый день";
+      const dailyGoal=dailyGoalAt(habit,tKey);
+      const meta = habit.type==="numeric" ? (dailyGoal.target ? escapeHtml(String(dailyGoal.target))+" "+escapeHtml(dailyGoal.unit||"")+" / день" : "Числовая · "+escapeHtml(habit.unit||"")) : "Каждый день";
       const doneToday = isDayComplete(habit, entries[tKey]);
       const open=expanded.has(habit.id);
       const stats=computeHabitStats(habit,entries);
@@ -179,6 +186,7 @@ function habitsListHtml(habits) {
             <div class="habit-expand-panel" ${open?"":"inert"} aria-hidden="${!open}"><div class="habit-expand-inner">
               <div class="habit-card-photo" aria-hidden="true">${heroIllustrationForHabit(habit)}</div>
               ${habit.description?'<p class="habit-note-inline">'+escapeHtml(habit.description)+'</p>':""}
+              ${habit.goalKind?dailyLocalProgress(habit,entries[tKey],tKey):""}
               <div class="habit-expanded-stats"><div><b>${streak}</b><small>Серия</small></div><div><b>${stats.completedDays}</b><small>Отметок</small></div><div><b>${stats.totalPoints}</b><small>Очков</small></div></div>
               <a class="habit-detail-link btn" href="#/habits/${encodeURIComponent(habit.id)}">Календарь и отметки ${uiIcon("chevron")}</a>
             </div></div>
@@ -189,123 +197,70 @@ function habitsListHtml(habits) {
   return `<ul class="habit-list">${items}</ul>`;
 }
 
-function habitFormHtml(habit) {
-  const type = habit?.type || "boolean";
-  const defaultUnit = loadState().meta.settings.defaultUnit;
-  const unit = habit?.unit || defaultUnit;
-
-  return `
-    <form id="habit-form">
-      <div class="field">
-        <label for="habit-name">Название</label>
-        <input type="text" id="habit-name" required maxlength="60" value="${habit ? escapeHtml(habit.name) : ""}" placeholder="Например, Отжимания" />
-      </div>
-
-      <div class="field">
-        <label>Тип привычки</label>
-        <div class="segmented" id="habit-type">
-          <button type="button" data-value="boolean" class="${type === "boolean" ? "is-active" : ""}">${uiIcon("check")} Простая</button>
-          <button type="button" data-value="numeric" class="${type === "numeric" ? "is-active" : ""}">${uiIcon("hash")} Числовая</button>
-        </div>
-      </div>
-      <div class="field" id="habit-unit-field" style="display:${type === "numeric" ? "block" : "none"}">
-        <label>Единица измерения</label>
-        <div class="unit-picker" id="habit-unit-picker">
-          ${UNITS.map((u) => `<button type="button" class="unit-picker-item ${u === unit ? "is-active" : ""}" data-value="${u}"><span class="unit-picker-item-icon">${UNIT_ICONS[u] || ""}</span>${u}</button>`).join("")}
-        </div>
-      </div>
-      <div class="field">
-        <label for="habit-description">Описание</label>
-        <textarea id="habit-description" maxlength="300" placeholder="Добавьте описание (необязательно)">${habit?.description ? escapeHtml(habit.description) : ""}</textarea>
-      </div>
-      <div class="modal-actions">
-        <button type="submit" class="btn btn-primary btn-block">${habit ? "Сохранить" : "Добавить привычку"}</button>
-      </div>
-      ${
-        habit
-          ? `<div class="modal-actions">
-              <button type="button" id="habit-complete" class="btn btn-block">Завершить привычку</button>
-            </div>
-            <div class="modal-actions">
-              <button type="button" id="habit-archive" class="btn btn-block">Архивировать</button>
-              <button type="button" id="habit-delete" class="btn btn-danger btn-block">Удалить</button>
-            </div>`
-          : ""
-      }
-    </form>`;
+function configOf(habit){
+  return habit?.revisions?habit.revisions.at(-1):habit?dailyGoalAt(habit):{period:"day",kind:"count",target:1,unit:"раз"};
 }
-
-function wireHabitForm(sheet, close, { habit } = {}) {
-  let currentType = habit?.type || "boolean";
-  const defaultUnit = loadState().meta.settings.defaultUnit;
-  let currentUnit = habit?.unit || defaultUnit;
-  const typeGroup = sheet.querySelector("#habit-type");
-  const unitField = sheet.querySelector("#habit-unit-field");
-  const unitPicker = sheet.querySelector("#habit-unit-picker");
-
-  typeGroup.querySelectorAll("button").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentType = btn.dataset.value;
-      typeGroup.querySelectorAll("button").forEach((b) => b.classList.toggle("is-active", b === btn));
-      unitField.style.display = currentType === "numeric" ? "block" : "none";
-    });
-  });
-
-  unitPicker.querySelectorAll(".unit-picker-item").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentUnit = btn.dataset.value;
-      unitPicker.querySelectorAll(".unit-picker-item").forEach((b) => b.classList.toggle("is-active", b === btn));
-    });
-  });
-
-  sheet.querySelector("#habit-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = sheet.querySelector("#habit-name").value.trim();
-    if (!name) return;
-    const description = sheet.querySelector("#habit-description").value.trim();
-
-    if (habit) {
-      updateHabit(habit.id, {
-        name,
-        type: currentType,
-        unit: currentType === "numeric" ? currentUnit : "",
-        description,
-      });
-    } else {
-      addHabit({ name, type: currentType, unit: currentUnit, description });
-    }
-    close();
-  });
-
-  if (habit) {
-    sheet.querySelector("#habit-complete").addEventListener("click", () => {
-      openConfirm({
-        title: "Завершить привычку?",
-        message: `История «${escapeHtml(habit.name)}» сохранится. Со следующего дня отмечать привычку больше не нужно. Её можно продолжить в разделе «Завершённые привычки».`,
-        confirmLabel: "Завершить привычку",
-        onConfirm: () => {
-          if (!completeHabit(habit.id)) showToast("Не удалось завершить привычку");
-        },
-      });
-    });
-    sheet.querySelector("#habit-archive").addEventListener("click", () => {
-      archiveHabit(habit.id);
-      close();
-    });
-    sheet.querySelector("#habit-delete").addEventListener("click", () => {
-      openConfirm({
-        title: "Удалить привычку?",
-        message: `Привычка «${escapeHtml(habit.name)}» пропадёт из активных списков, но её история за прошлые дни сохранится — её можно будет найти в Настройках → «Удалённые привычки» и восстановить оттуда в любой момент.`,
-        confirmLabel: "Удалить",
-        danger: true,
-        onConfirm: () => {
-          deleteHabit(habit.id);
-        },
-      });
-    });
+function habitFormHtml(habit) {
+  const g=configOf(habit),defaultUnit=loadState().meta.settings.defaultUnit;
+  const unit=g.kind==="value"?(g.unit||defaultUnit):defaultUnit;
+  return `<form id="habit-form" class="smart-form">
+      <div class="field"><label for="habit-name">Название</label><input type="text" id="habit-name" required maxlength="60" value="${habit ? escapeHtml(habit.name) : ""}" placeholder="Например, Английский" /></div>
+      <div class="field"><label>Период цели</label><div class="segmented smart-period-tabs" id="habit-period">${[["day","День"],["week","Неделя"],["month","Месяц"]].map(([value,label])=>`<button type="button" data-value="${value}" class="${g.period===value?"is-active":""}">${label}</button>`).join("")}</div></div>
+      <div class="field"><label>Тип цели</label><div class="segmented" id="habit-type"><button type="button" data-value="boolean" class="${g.kind==="count"?"is-active":""}">${uiIcon("check")} Выполнения</button><button type="button" data-value="numeric" class="${g.kind==="value"?"is-active":""}">${uiIcon("hash")} Значение</button></div></div>
+      <div class="field"><label for="habit-target">Целевое значение</label><input id="habit-target" type="number" min="0.000001" max="1000000000" step="any" inputmode="decimal" value="${g.target??""}" placeholder="Например, 3"></div>
+      <div class="field smart-unit-field" id="habit-unit-field"><label for="habit-unit-text">Единица измерения</label><input type="text" id="habit-unit-text" maxlength="30" value="${escapeHtml(unit)}" placeholder="Например, мин"><details class="smart-unit-options"><summary>Популярные единицы</summary><div class="unit-picker" id="habit-unit-picker">${UNITS.map(u=>`<button type="button" class="unit-picker-item ${u===unit?"is-active":""}" data-value="${u}"><span class="unit-picker-item-icon">${UNIT_ICONS[u]||""}</span>${u}</button>`).join("")}</div></details></div>
+      <div class="smart-preview"><small>ТВОЯ ЦЕЛЬ</small><strong id="habit-goal-preview"></strong><span id="habit-goal-note"></span>${habit?.revisions?.at(-1)?.effectiveOn>todayKey()?'<span>Запланированное изменение с '+habit.revisions.at(-1).effectiveOn+'</span>':""}</div>
+      <div class="field"><label for="habit-description">Описание</label><textarea id="habit-description" maxlength="300" placeholder="Добавьте описание (необязательно)">${habit?.description?escapeHtml(habit.description):""}</textarea></div>
+      <p id="habit-goal-error" role="status"></p><div class="modal-actions"><button type="submit" class="btn btn-primary btn-block">${habit?"Сохранить":"Добавить привычку"}</button></div>
+      ${habit?`<div class="modal-actions"><button type="button" id="habit-complete" class="btn btn-block">Завершить привычку</button></div><div class="modal-actions"><button type="button" id="habit-archive" class="btn btn-block">Архивировать</button><button type="button" id="habit-delete" class="btn btn-danger btn-block">Удалить</button></div>`:""}</form>`;
+}
+function wireHabitForm(sheet,close,{habit}={}){
+  const original=configOf(habit),isFlex=Boolean(habit?.revisions);
+  let period=original.period,kind=original.kind;
+  const q=sel=>sheet.querySelector(sel),target=q("#habit-target"),unit=q("#habit-unit-text"),error=q("#habit-goal-error");
+  function input(){return {name:q("#habit-name").value.trim(),description:q("#habit-description").value.trim(),period,kind,target:target.value,unit:kind==="count"?"раз":unit.value.trim()};}
+  function update(){
+    const data=input();
+    target.step=kind==="count"?"1":"any";target.min=kind==="count"?"1":"0.000001";target.inputMode=kind==="count"?"numeric":"decimal";
+    // Legacy daily numeric habits may retain their original target-less mode.
+    const optional=habit&&!isFlex&&period==="day"&&kind==="value"&&habit.type==="numeric"&&original.target===null;
+    target.required=!optional;
+    q("#habit-unit-field").hidden=kind!=="value";
+    q("#habit-goal-preview").textContent=(data.name||"Привычка")+" · "+(data.target||"без числа")+" "+(kind==="count"?"раз":data.unit||"ед.")+" за "+PERIODS[period];
+    q("#habit-goal-note").textContent=period==="day"?(habit&&!isFlex?"Изменение дневного целевого значения действует с завтра. Правила горы остаются прежними.":"Ежедневная цель. Прежние правила горы остаются прежними."):(isFlex?"Изменение цели вступит в силу после текущего периода.":"Отмечай итог каждого дня. Цель суммируется за период отдельно от горы.");
+  }
+  for(const [group,select] of [["#habit-period",v=>{period=v;}],["#habit-type",v=>{kind=v==="boolean"?"count":"value";if(kind==="count"&&!Number.isInteger(Number(target.value)))target.value="1";}]]){
+   q(group).querySelectorAll("button").forEach(b=>b.onclick=()=>{select(b.dataset.value);q(group).querySelectorAll("button").forEach(x=>{x.classList.toggle("is-active",x===b);x.setAttribute("aria-pressed",String(x===b));});update();});
+   q(group).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.classList.contains("is-active"))));
+  }
+  q("#habit-unit-picker").querySelectorAll("button").forEach(b=>b.onclick=()=>{unit.value=b.dataset.value;q("#habit-unit-picker").querySelectorAll("button").forEach(x=>x.classList.toggle("is-active",x===b));update();});
+  [target,unit,q("#habit-name")].forEach(el=>el.addEventListener("input",update));update();
+  q("#habit-form").onsubmit=e=>{
+   e.preventDefault();const data=input(),optional=habit&&!isFlex&&period==="day"&&kind==="value"&&habit.type==="numeric"&&original.target===null&&!data.target;
+   const g=validateGoal(data);if(!data.name||(!g&&!optional)){error.textContent="Укажи положительную цель и единицу. Для выполнений — целое число.";return;}
+   const type=kind==="count"&&Number(data.target)===1?"boolean":"numeric";
+   const payload={...data,...g,name:data.name,description:data.description,type,goalKind:kind};
+   function fail(){error.textContent="Не удалось сохранить. Проверь данные и свободное место.";}
+   if(!habit){const result=period==="day"?addHabit(payload,{requirePersistence:true}):addFlexHabit(payload);if(!result){fail();return;}close();return;}
+   const crosses=(isFlex&&period==="day")||(!isFlex&&period!=="day");
+   const dailyKindChange=!isFlex&&period==="day"&&!optional&&(type!==habit.type||kind!==original.kind||(type==="numeric"&&String(g.unit)!==String(original.unit)));
+   if(crosses||dailyKindChange){
+    openConfirm({title:"Начать новую версию привычки?",message:"Прежняя версия будет завершена сегодня, все её отметки и цели останутся в истории. Новая начнётся отдельно. Гибкие цели не участвуют в расчётах горы.",confirmLabel:"Создать новую версию",onConfirm:()=>{if(!convertGoal(habit.id,payload))showToast("Не удалось создать новую версию");}});return;
+   }
+   if(isFlex){if(!updateFlexHabit(habit.id,payload)){fail();return;}}
+   else {
+    const patch={name:data.name,description:data.description};
+    if(g){patch.goalKind=kind;patch.goalHistory=dailyGoalRevision(habit,g);}
+    if(!updateHabit(habit.id,patch)){fail();return;}
+   }
+   close();
+  };
+  if(habit){
+   q("#habit-complete").onclick=()=>openConfirm({title:"Завершить привычку?",message:`История «${escapeHtml(habit.name)}» сохранится. Её можно продолжить позже.`,confirmLabel:"Завершить привычку",onConfirm:()=>{if(!(isFlex?completeFlexHabit(habit.id):completeHabit(habit.id)))showToast("Не удалось завершить привычку");}});
+   q("#habit-archive").onclick=()=>{isFlex?archiveFlexHabit(habit.id):archiveHabit(habit.id);close();};
+   q("#habit-delete").onclick=()=>openConfirm({title:"Удалить привычку?",message:`Привычка «${escapeHtml(habit.name)}» исчезнет из активных списков, но история останется. Восстановление доступно в настройках.`,confirmLabel:"Удалить",danger:true,onConfirm:()=>{isFlex?deleteFlexHabit(habit.id):deleteHabit(habit.id);}});
   }
 }
-
 export function openAddHabitModal() {
   openModal({
     title: "Новая привычка",
@@ -316,7 +271,7 @@ export function openAddHabitModal() {
 
 function openEditHabitModal(habitId) {
   const habits = getHabits({ includeArchived: true });
-  const habit = habits.find((h) => h.id === habitId);
+  const habit = getFlexHabit(habitId)||habits.find((h) => h.id === habitId);
   if (!habit) return;
   openModal({
     title: "Изменить привычку",

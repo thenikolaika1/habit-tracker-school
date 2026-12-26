@@ -54,3 +54,42 @@ test("flex ledger CRUD, migration, no effect on every legacy aggregate",t=>{
  assert.equal(migrated.schemaVersion,6);
  assert.equal(getHabits().length,1);
 });
+import {convertGoal} from "../js/state/goalTransitions.js";
+import {dailyGoalAt,dailyGoalRevision} from "../js/logic/flexibleGoals.js";
+test("goal revisions preserve the old daily target and effective dates",()=>{
+ const h={type:"numeric",target:10,unit:"стр",createdAt:"2026-12-01T12:00:00Z"};
+ const goalHistory=dailyGoalRevision(h,{period:"day",kind:"value",target:15,unit:"стр"},"2026-12-26");
+ assert.equal(dailyGoalAt({...h,goalHistory},"2026-12-26").target,10);
+ assert.equal(dailyGoalAt({...h,goalHistory},"2026-12-27").target,15);
+ assert.equal(h.target,10);
+});
+test("explicit cross-ledger conversion closes the predecessor, preserves raw history",t=>{
+ t.mock.timers.enable({apis:["Date"],now:new Date(2026,11,26,12)});
+ let raw;globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>raw=v};
+ saveState(migrate({schemaVersion:5,habits:[{id:"old",name:"Чтение",type:"boolean",createdAt:"2026-12-01T12:00:00Z"}],entries:{old:{"2026-12-25":true}},meta:{firstAscentStart:"2026-12-01"}}));
+ const h=convertGoal("old",{name:"Чтение",period:"week",kind:"value",target:120,unit:"мин"});
+ assert.ok(h);assert.equal(loadState().habits.length,1);assert.equal(loadState().habits[0].completionBreaks[0].completedOn,"2026-12-26");assert.equal(loadState().entries.old["2026-12-25"],true);
+ assert.equal(setFlexEntry(h.id,"2026-12-26",20),true);
+ const newDaily=convertGoal(h.id,{name:"Чтение ежедневно",period:"day",kind:"value",target:10,unit:"мин"});
+ assert.ok(newDaily);assert.equal(loadState().flexEntries[h.id]["2026-12-26"],20);assert.equal(loadState().flexHabits[0].completionBreaks[0].completedOn,"2026-12-26");
+ assert.equal(loadState().habits.length,2);assert.equal(loadState().meta.firstAscentStart,"2026-12-01");
+});
+test("malformed new ledger cannot discard legacy habits",()=>{
+ const old={id:"old",name:"A",type:"boolean",createdAt:"2026-12-01T12:00:00Z"};
+ const s=migrate({habits:[old],entries:{old:{"2026-12-01":true}},meta:{firstAscentStart:"2026-12-01"},flexHabits:[{id:"flex_bad",name:"B",revisions:[null,{...g,effectiveOn:"2026-12-01"}],completionBreaks:{},deletedAt:17}]});
+ assert.equal(s.habits[0].id,"old");assert.equal(s.entries.old["2026-12-01"],true);assert.equal(s.flexHabits.length,1);
+});
+import {setEntry} from "../js/state/entries.js";
+import {computeIntelligence} from "../js/logic/intelligence.js";
+test("new daily integer count retains original daily completion predicate and rejects fractional counts",t=>{
+ t.mock.timers.enable({apis:["Date"],now:new Date(2026,11,26,12)});
+ let raw;globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>raw=v};
+ saveState(migrate({habits:[],entries:{},meta:{onboardingCompleted:true}}));
+ const daily=addHabit({name:"Медитация",type:"numeric",target:3,unit:"раз",goalKind:"count"},{requirePersistence:true});
+ assert.equal(setEntry(daily.id,"2026-12-26",1.5),false);
+ assert.equal(setEntry(daily.id,"2026-12-26",2),true);
+ const a=getAppStats();assert.equal(a.stats.currentMonthStats.days.find(d=>d.dateKey==="2026-12-26").completedCount,1);
+ const analytics=computeIntelligence(a.stats.historyHabits,a.entriesByHabit,loadState().meta.globalPauses);
+ const f=addFlexHabit({name:"Тренировка",...g});setFlexEntry(f.id,"2026-12-26",3);
+ const b=getAppStats();assert.deepEqual(computeIntelligence(b.stats.historyHabits,b.entriesByHabit,loadState().meta.globalPauses),analytics);
+});
