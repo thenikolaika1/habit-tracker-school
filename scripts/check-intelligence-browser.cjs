@@ -1,5 +1,5 @@
-/* Dot-local regression, screenshot comparison and frame sampling.
- * CHROMIUM_PATH=/path/to/chromium BEFORE_ROOT=/unpacked/v59 SCREENSHOT_DIR=/tmp/shots node scripts/check-professional-polish-2-browser.cjs
+/* Habit Intelligence browser check using a synthetic fixture.
+ * CHROMIUM_PATH=/path/to/chromium SCREENSHOT_DIR=/tmp/shots node scripts/check-intelligence-browser.cjs
  */
 const assert=require("node:assert/strict");
 const {readFile,mkdir}=require("node:fs/promises");

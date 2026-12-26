@@ -1,5 +1,5 @@
 /* Dot-local regression, screenshot comparison and frame sampling.
- * CHROMIUM_PATH=/path/to/chromium BEFORE_ROOT=/unpacked/v59 SCREENSHOT_DIR=/tmp/shots node scripts/check-professional-polish-2-browser.cjs
+ * CHROMIUM_PATH=/path/to/chromium BEFORE_ROOT=/unpacked/v60 SCREENSHOT_DIR=/tmp/shots node scripts/check-professional-polish-2-browser.cjs
  */
 const assert=require("node:assert/strict");
 const {readFile,mkdir}=require("node:fs/promises");
@@ -147,8 +147,8 @@ async function sample(browser,base,label){
  const url="http://127.0.0.1:"+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
  try{
-  if(before){await capture(browser,url+"/before/","before");await sample(browser,url+"/before/","v59");}
-  await capture(browser,url+"/after/","after");await sample(browser,url+"/after/","v60");
+  if(before){await capture(browser,url+"/before/","before");await sample(browser,url+"/before/","v60");}
+  await capture(browser,url+"/after/","after");await sample(browser,url+"/after/","v61");
   await checkPause(browser,url+"/after/");
  }finally{await browser.close();server.close()}
 })().catch(err=>{console.error(err);process.exitCode=1;});

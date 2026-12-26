@@ -114,7 +114,7 @@ export function renderMountainView(container) {
 }
 
 function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
-  const progressPct = Math.round(viewedData.overallProgress * 100);
+  const progressPct = viewedData.overallProgress >= 1 ? 100 : Math.min(99,Math.round(viewedData.overallProgress * 100));
 
   container.innerHTML = `
     <section class="view progress-view">
@@ -150,7 +150,7 @@ function displayStat(el,value,animate){
 }
 
 function patchMountainView(container, stats, tKey, vm, viewedData) {
-  const progressPct = Math.round(viewedData.overallProgress * 100);
+  const progressPct = viewedData.overallProgress >= 1 ? 100 : Math.min(99,Math.round(viewedData.overallProgress * 100));
 
   const sameMonth = container.querySelector("#progress-month-label").textContent === monthLabel(vm.year,vm.month) + " ﹀";
   container.querySelector("#progress-month-label").textContent = monthLabel(vm.year,vm.month) + " ﹀";

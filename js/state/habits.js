@@ -54,7 +54,7 @@ export function addHabit({ name, type, unit = "", target = null, color = null, i
     state.meta.firstAscentStart = dateKeyFromDate(new Date(habit.createdAt));
   }
   state.habits.push(habit);
-  if(markToday && !isGlobalPauseDay(state.meta.globalPauses,todayKey())) state.entries[habit.id]={[todayKey()]:true};
+  if(markToday && habit.type==="boolean" && !isGlobalPauseDay(state.meta.globalPauses,todayKey())) state.entries[habit.id]={[todayKey()]:true};
   if(finishOnboarding)state.meta.onboardingCompleted=true;
   if(!saveState(state,{requirePersistence}) && requirePersistence)return null;
   return habit;

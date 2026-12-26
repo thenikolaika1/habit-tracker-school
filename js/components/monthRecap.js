@@ -37,16 +37,17 @@ function recapEndedMonth({ year, month }, firstAscentStart) {
   const stats = computeMonthStats(year, month, habits, getEntriesByHabit(habits), firstAscentStart);
   if (stats.ascentDaysCount === 0) return;
   archiveEndedMonthChallenges(stats, monthKey(year, month));
-  showRecap(year, month, stats.progress);
+  showRecap(year, month, stats.progress, stats.rewardProgress >= 1);
 }
 
-function showRecap(year, month, progress) {
+function showRecap(year, month, progress, reachedSummit) {
   const pct = Math.round(progress * 100);
   const stage = stageForProgress(progress);
-  const reachedSummit = progress >= 1;
+
 
   const resultLine = reachedSummit
     ? "Вершина покорена! Отличная стабильность весь месяц."
+    : progress >= 1 ? "Маршрут отображается на 100%, но условия награды не подтверждены. Новая гора ждёт вас."
     : `Вы поднялись до этапа «${stage.label}». В этот раз до вершины не хватило — но гора уже ждёт нового восхождения.`;
 
   openModal({

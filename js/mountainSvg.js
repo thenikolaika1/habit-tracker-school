@@ -26,8 +26,8 @@ export function buildMountainSvg(progress) {
       </g>
     </defs>
     <rect width="400" height="230" fill="url(#world-sky)"/>
-    <g class="world-sun"><circle cx="220" cy="45" r="52" fill="url(#world-glow)"/><circle cx="220" cy="45" r="16" fill="var(--world-light)"/></g>
-    <g class="world-night" fill="#f4efd0"><circle cx="220" cy="42" r="15"/><circle cx="226" cy="37" r="14" fill="var(--world-sky-top)"/>
+    <g class="world-sun"><circle cx="169" cy="45" r="52" fill="url(#world-glow)"/><circle cx="169" cy="45" r="16" fill="var(--world-light)"/></g>
+    <g class="world-night" fill="#f4efd0"><circle cx="169" cy="42" r="15"/><circle cx="175" cy="37" r="14" fill="var(--world-sky-top)"/>
       <g opacity=".85"><circle cx="38" cy="25" r="1.25"/><circle cx="70" cy="55" r="1"/><circle cx="103" cy="12" r="1.4"/><circle cx="158" cy="30" r=".9"/><circle cx="181" cy="12" r="1"/><circle cx="245" cy="19" r="1.2"/><circle cx="279" cy="48" r="1"/><circle cx="325" cy="15" r="1.2"/><circle cx="369" cy="56" r="1"/></g>
     </g>
     <g class="world-cloud cloud-one" fill="var(--world-cloud)"><path d="M4 57Q12 49 24 51Q30 39 45 46Q58 35 70 49Q86 48 93 57Q53 64 4 57Z"/></g>
