@@ -1,3 +1,4 @@
+import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
 import { animateNumber,completionHaptic } from "../components/motion.js";
 import { refreshIntelligence } from "../components/intelligencePanel.js";
 import { loadState } from "../state/storage.js";
@@ -118,7 +119,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
   container.innerHTML = `
     <section class="view progress-view">
-      <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M1 16Q6 16 15 6Q19 2 22 7L26 11Q29 8 32 11L37 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Habit Mountain</b><label class="month-select"><span id="progress-month-label">${monthLabel(vm.year,vm.month)} ﹀</span><input type="month" aria-label="Выбрать месяц" max="${todayKey().slice(0,7)}" value="${vm.year}-${String(vm.month+1).padStart(2,"0")}"></label></header>
+      <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M1 16Q6 16 15 6Q19 2 22 7L26 11Q29 8 32 11L37 15" fill="none" stroke="currentColor" stroke-width="2.5"/></svg> Habit Mountain</b>${pickerButton("progress-month-picker","Выбрать месяц","month-select")}</header>
       <div class="view-header"><h1>Мой прогресс</h1></div>
       <div class="mountain-wrap"><div class="mountain-progress-caption"><strong id="stat-progress-pct">${progressPct}%</strong>пройдено за месяц<small class="world-caption"></small></div>${buildMountainSvg(viewedData.overallProgress)}</div>
       <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
@@ -138,6 +139,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
   // the header these buttons live in is never rebuilt by patchMountainView,
   // so the listeners attached here simply persist across every later patch.
   wireMonthNav(container);
+  setPickerLabel(container.querySelector("#progress-month-picker"),monthLabel(vm.year,vm.month));
 }
 
 function displayStat(el,value,animate){
@@ -152,9 +154,9 @@ function displayStat(el,value,animate){
 function patchMountainView(container, stats, tKey, vm, viewedData) {
   const progressPct = viewedData.overallProgress >= 1 ? 100 : Math.min(99,Math.round(viewedData.overallProgress * 100));
 
-  const sameMonth = container.querySelector("#progress-month-label").textContent === monthLabel(vm.year,vm.month) + " ﹀";
-  container.querySelector("#progress-month-label").textContent = monthLabel(vm.year,vm.month) + " ﹀";
-  container.querySelector(".month-select input").value = vm.year + "-" + String(vm.month+1).padStart(2,"0");
+  const trigger=container.querySelector("#progress-month-picker");
+  const sameMonth = trigger.querySelector(".date-picker-label").textContent === monthLabel(vm.year,vm.month);
+  setPickerLabel(trigger,monthLabel(vm.year,vm.month));
   for (const [id,value] of [["stat-points",viewedData.monthPoints],["stat-streak",viewedData.perfectDaysCount],["stat-series",viewedData.series],["stat-progress-pct",progressPct+"%"]]) {
     const el = container.querySelector("#"+id);
     displayStat(el, value, sameMonth);
@@ -240,13 +242,13 @@ function patchMountainView(container, stats, tKey, vm, viewedData) {
   wireTodayList(container, stats, tKey);
 }
 
+function wireProgressPicker(container,trigger){
+  wireDatePicker(trigger,()=>({value:viewedMonth,maxYear:todayParts().year,maxMonth:todayParts(),onSelect:value=>{
+    viewedMonth=value;renderMountainView(container);animateCalendarChange(container.querySelector("#progress-cal-grid"));
+  }}));
+}
 function wireMonthNav(container) {
-  container.querySelector(".month-select input").onchange = event => {
-    if (!event.target.value) return;
-    const [year,month] = event.target.value.split("-").map(Number);
-    viewedMonth = {year,month:month-1};
-    renderMountainView(container);
-  };
+  wireProgressPicker(container,container.querySelector("#progress-month-picker"));
 }
 
 // Which day was last tapped in the calendar grid — plain module-level
@@ -264,7 +266,7 @@ function progressCalendarHtml(monthStats, year, month) {
   const dayResultByKey = new Map(monthStats.days.map((d) => [d.dateKey, d]));
 
   return `
-    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button><span>${monthLabel(year,month)}</span><button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${isCurrentMonth({year,month})?"disabled":""}>${iconChevronRight()}</button></div></div>
+    <div class="section-line"><h3 class="section-heading">Календарь месяца</h3><div class="cal-nav"><button class="progress-month-nav-btn" data-dir="prev" aria-label="Предыдущий месяц">${iconChevronLeft()}</button>${pickerButton("progress-calendar-picker","Выбрать месяц календаря")}<button class="progress-month-nav-btn" data-dir="next" aria-label="Следующий месяц" ${isCurrentMonth({year,month})?"disabled":""}>${iconChevronRight()}</button></div></div>
     <div class="calendar-weekdays">${weekdays.map((w, i) => `<span class="${i >= 5 ? "is-weekend" : ""}">${w}</span>`).join("")}</div>
     <div class="calendar-grid" id="progress-cal-grid">
       ${grid.map((cell) => progressCellHtml(cell, dayResultByKey)).join("")}
@@ -306,9 +308,11 @@ function progressCellHtml(cell, dayResultByKey) {
 }
 
 function wireProgressCalendar(container, stats) {
+  const trigger=container.querySelector("#progress-calendar-picker");
+  setPickerLabel(trigger,monthLabel(viewedMonth.year,viewedMonth.month));wireProgressPicker(container,trigger);
   container.querySelectorAll(".progress-month-nav-btn").forEach(button => button.onclick = () => {
     viewedMonth = button.dataset.dir === "prev" ? prevMonth(viewedMonth) : nextMonth(viewedMonth);
-    renderMountainView(container);
+    renderMountainView(container);animateCalendarChange(container.querySelector("#progress-cal-grid"));
   });
   container.querySelector(".day-report").onclick = () => openDaySummary(container.querySelector(".day-report").dataset.dateKey, stats.historyPerHabit);
   container.querySelectorAll("#progress-cal-grid .calendar-day").forEach((btn) => {

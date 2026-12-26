@@ -1,3 +1,5 @@
+import { uiIcon } from "../uiIcons.js";
+import { pickerButton,setPickerLabel,wireDatePicker,animateCalendarChange } from "../components/monthYearPicker.js";
 import { getHabit } from "../state/habits.js";
 import { getEntriesForHabit } from "../state/entries.js";
 import { computeCurrentStreak } from "../logic/streaks.js";
@@ -72,9 +74,9 @@ export function renderCalendarView(container, { habitId }) {
       }
 
       <div class="calendar-header">
-        <button type="button" class="calendar-nav-btn" id="cal-prev" aria-label="Предыдущий месяц">‹</button>
-        <span class="calendar-title">${monthLabel(current.year, current.month)}</span>
-        <button type="button" class="calendar-nav-btn" id="cal-next" aria-label="Следующий месяц">›</button>
+        <button type="button" class="calendar-nav-btn" id="cal-prev" aria-label="Предыдущий месяц">${uiIcon("chevron","calendar-arrow-prev")}</button>
+        ${pickerButton("habit-month-picker","Выбрать месяц привычки","calendar-title")}
+        <button type="button" class="calendar-nav-btn" id="cal-next" aria-label="Следующий месяц">${uiIcon("chevron")}</button>
       </div>
 
       <div class="day-pill-list" id="day-pill-list" data-habit-id="${habitId}">
@@ -90,6 +92,7 @@ export function renderCalendarView(container, { habitId }) {
     </section>
   `;
 
+  setPickerLabel(container.querySelector("#habit-month-picker"),monthLabel(current.year,current.month));
   wireEvents(container, habit, entries, habitId);
   wirePhotoFallback(container);
 
@@ -152,8 +155,9 @@ function wireEvents(container, habit, entries, habitId) {
   const goToMonth = (mutator) => {
     const current = viewMonthByHabit.get(habitId);
     viewMonthByHabit.set(habitId, mutator(current));
-    renderCalendarView(container, { habitId });
+    renderCalendarView(container, { habitId });animateCalendarChange(container.querySelector("#day-pill-list"));
   };
+  wireDatePicker(container.querySelector("#habit-month-picker"),()=>({value:viewMonthByHabit.get(habitId),onSelect:value=>goToMonth(()=>value)}));
 
   container.querySelector("#cal-prev").addEventListener("click", () => goToMonth(prevMonth));
   container.querySelector("#cal-next").addEventListener("click", () => goToMonth(nextMonth));

@@ -9,7 +9,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.0 · Living World (PWA v61)";
+const APP_VERSION = "3.1 · Premium Calendar (PWA v62)";
 
 function updateSettings(patch) {
   const state = loadState();

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "habit-tracker-school-v";
-const CACHE_NAME = `${CACHE_PREFIX}61`;
+const CACHE_NAME = `${CACHE_PREFIX}62`;
 
 const APP_SHELL = [
   "./",
@@ -15,6 +15,7 @@ const APP_SHELL = [
   "./css/celebration.css",
   "./css/polish.css",
   "./css/nature.css",
+  "./css/month-year-picker.css",
   "./js/app.js",
   "./js/illustrations.js",
   "./js/uiIcons.js",
@@ -24,6 +25,7 @@ const APP_SHELL = [
   "./js/logic/intelligence.js",
   "./js/components/intelligencePanel.js",
   "./js/components/motion.js",
+  "./js/components/monthYearPicker.js",
   "./js/components/summitCard.js",
   "./js/components/summitCollection.js",
   "./js/state/storage.js",

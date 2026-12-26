@@ -1,7 +1,7 @@
 /*
  * Requires Playwright (npm install --no-save playwright; npx playwright install chromium).
  * Run with node scripts/check-habit-lifecycle-browser.cjs.
- * LEGACY_ROOT points to an unpacked previous school release (cache v51–v60) to also test the PWA update.
+ * LEGACY_ROOT points to an unpacked previous school release (cache v51–v61) to also test the PWA update.
  * CHROMIUM_PATH selects a system Chromium and SCREENSHOT_DIR enables captures.
  * BROWSER=webkit uses Playwright WebKit instead of Chromium.
  */
@@ -411,7 +411,7 @@ async function checkIsolation(browser, base) {
     }));
     assert.equal(initial.scope, base);
     assert.equal(initial.original, "original-app");
-    assert.ok(initial.names.includes("habit-tracker-school-v61"));
+    assert.ok(initial.names.includes("habit-tracker-school-v62"));
 
     await page.evaluate(({ storageKey, legacySave }) => {
       localStorage.setItem(storageKey, JSON.stringify(legacySave));
@@ -440,9 +440,9 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     const { page, errors } = await startPage(context, base);
     await page.reload(); // A returning visit is controlled from its first script.
     const [previousCache, ...extraCaches] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, /^habit-tracker-school-v(5[1-9]|60)$/);
+    assert.match(previousCache, /^habit-tracker-school-v(5[1-9]|6[01])$/);
     assert.deepEqual(extraCaches, []);
-    // Persist an actual v60 snapshot before the replacement (not just a
+    // Persist an actual v61 snapshot before the replacement (not just a
     // raw pre-migration fixture). Include all user data, not only entries.
     await page.evaluate(async()=>{const {loadState,saveState}=await import("./js/state/storage.js");saveState(loadState());});
     const previousSave=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),storageKey);
@@ -455,13 +455,13 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     await reloaded;
     await page.waitForFunction(() => getComputedStyle(document.querySelector(".app-shell")).backgroundColor === "rgb(241, 240, 229)");
     await tab(page, "habits");
-    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v61"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), ["habit-tracker-school-v62"]);
     const storedEntries = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).entries, storageKey);
     assert.deepEqual(storedEntries, legacySave.entries);
     const migrated=await page.evaluate(async()=> (await import("./js/state/storage.js")).loadState());
     assert.deepEqual(migrated.habits,previousSave.habits);
     assert.deepEqual(migrated.entries,previousSave.entries);
-    for(const key of ["settings","firstAscentStart","globalPauses","unlockedAchievements","completedChallenges","incompleteChallenges"])
+    for(const key of ["settings","firstAscentStart","globalPauses","unlockedAchievements","completedChallenges","incompleteChallenges","summits"])
       if(previousSave.meta[key]!==undefined) assert.deepEqual(migrated.meta[key],previousSave.meta[key]);
     assert.equal(migrated.schemaVersion,5);
     await context.setOffline(true);
@@ -472,8 +472,9 @@ async function checkUpgrade(browser, base, useRoot, legacyRoot) {
     });
     assert.equal(landscapeAvailable, true);
     await complete(page, "vitamin");
+    await tab(page,"progress");await page.locator("#progress-month-picker").click();await page.locator(".date-picker-panel").waitFor();await page.locator(".date-picker-now").click();await page.locator(".date-picker-layer").waitFor({state:"detached"});
     assert.deepEqual(errors, []);
-    console.log(`PASS installed ${previousCache} upgraded to v61, preserved data and worked offline`);
+    console.log(`PASS installed ${previousCache} upgraded to v62, preserved data and worked offline`);
   } finally {
     useRoot(root);
     await context.close();

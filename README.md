@@ -1,5 +1,5 @@
-# Habit Mountain 3.0 — Living World
-Школьный проект, автономный трекер привычек и ежемесячных восхождений. PWA v61 подготовлена в ветке `feature/living-world` на базе Nature & Depth v60 (`80c1fbc`). Публикация только после подтверждения владельца.
+# Habit Mountain 3.1 — Premium Calendar
+Школьный проект, автономный трекер привычек и ежемесячных восхождений. PWA v62 подготовлена в ветке `design/premium-calendar` на базе опубликованной Living World v61 (`6372d7b`). Premium Calendar v62 заменяет браузерный выбор даты единым компонентом: месяц/год, мобильная нижняя панель и клавиатурный popover на ПК. Формулы дат, статистики и схема хранения 5 сохранены. Публикация только после подтверждения владельца.
 
 ## Запуск
 
@@ -19,7 +19,7 @@ python3 -m http.server 8080
 - `summitCollection.js` — 12 сезонных оригинальных SVG-медалей, история, выбор года. Годовая доля — сумма реально пройденных дней / сумма плановых дней горы в завершённых и текущем месяце с данными, а не просто медали/12. Лучший месяц учитывает сохранённые достижения. Коллекция встроена в «Достижения». Скачивание карточки в PNG через Canvas + Blob, без сетевых запросов.
 - `onboarding.js` — 7 интерактивных шагов, учебный черновик и отметка живут только в памяти. На первом запуске реальная привычка сохраняется исключительно кнопкой «Создать привычку», реальная отметка — отдельным согласием, если нет паузы. Повторный тур из настроек никогда не записывает привычки или баллы.
 - `views/`, `components/`, `css/` — Nature & Depth и новая визуальная логика. CSS/SVG и конечные анимации, общая функция счётчиков, сохраняемые узлы текущей шкалы и маркера. IntersectionObserver и visibilitychange приостанавливают фоновые движения за экраном/в скрытом приложении. `prefers-reduced-motion` отключает лишнюю анимацию; короткий haptic только при поддержке Vibration API и успешной отметке.
-- `sw.js` — автономный кеш v61, полный app shell, изолированный префикс школьного приложения; старый кеш удаляется при активации, localStorage не очищается.
+- `sw.js` — автономный кеш v62, полный app shell, изолированный префикс школьного приложения; старый кеш удаляется при активации, localStorage не очищается.
 
 ## Проверки
 
@@ -34,10 +34,11 @@ node scripts/check-living-world-browser.cjs
 node scripts/check-summits-browser.cjs
 node scripts/check-intelligence-browser.cjs
 node scripts/check-onboarding-browser.cjs
+node scripts/check-month-picker-browser.cjs
 node scripts/check-professional-polish-2-browser.cjs
 ```
 
-Для проверки обновления: `LEGACY_ROOT=/path/to/unpacked-v60 node scripts/check-habit-lifecycle-browser.cjs`. Для сравнительных скриншотов и замеров: `BEFORE_ROOT=/path/to/unpacked-v60 SCREENSHOT_DIR=/tmp/shots node scripts/check-professional-polish-2-browser.cjs`. `CHROMIUM_PATH` позволяет указать установленный браузер. Все тестовые данные синтетические, в изолированных профилях; физические iPhone и Safari не заявлены проверенными.
+Для проверки обновления: `LEGACY_ROOT=/path/to/unpacked-v61 node scripts/check-habit-lifecycle-browser.cjs`. Для сравнительных скриншотов и замеров: `BEFORE_ROOT=/path/to/unpacked-v60 SCREENSHOT_DIR=/tmp/shots node scripts/check-professional-polish-2-browser.cjs`. `CHROMIUM_PATH` позволяет указать установленный браузер. Все тестовые данные синтетические, в изолированных профилях; физические iPhone и Safari не заявлены проверенными.
 
 ## Разработка
 Автор проекта и продуктовых требований — Николай Капустин. Реализация и автоматические проверки Living World выполнены с помощью Dot (персонального ИИ-помощника OpenAI) через GitHub и облачное окружение; отдельные задачи Codex и ChatGPT Work не запускались. SVG-арт разработан локально в коде без внешних моделей, платных API и серверных сервисов. Исходная документация предыдущих версий: [DOCUMENTATION.md](DOCUMENTATION.md).
