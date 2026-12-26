@@ -1,3 +1,4 @@
+import { refreshIntelligence } from "../components/intelligencePanel.js";
 import { loadState } from "../state/storage.js";
 import { pauseStatus } from "../state/pause.js";
 import { ACHIEVEMENTS } from "../logic/achievements.js";
@@ -108,6 +109,7 @@ export function renderMountainView(container) {
   } else {
     renderFreshMountainView(container, stats, tKey, vm, viewedData);
   }
+  refreshIntelligence(container,stats.historyHabits,entriesByHabit,loadState().meta.globalPauses);
 }
 
 function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
@@ -121,6 +123,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
       <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak"],[viewedData.series,"Дней подряд","stat-series"]].map(([n,label,id])=>`<div class="stat-pill"><div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
       <div class="section-line"><h3 class="section-heading">Сегодня</h3><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0)}</div>
+      <details class="intel-panel" id="habit-intelligence"></details>
       <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
       <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month)}</div>
     </section>
