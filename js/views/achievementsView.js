@@ -1,3 +1,4 @@
+import { renderSummitCollection } from "../components/summitCollection.js";
 import { natureHeader } from "../components/natureHeader.js";
 import { animateCount } from "../components/animatedCount.js";
 import { achievementIcon, uiIcon } from "../uiIcons.js";
@@ -15,7 +16,7 @@ export function renderAchievementsView(container) {
   // long-term achievement or monthly challenge wouldn't actually get
   // evaluated/saved until the user happened to visit Прогресс/Испытания
   // first — this screen used to have that same gap for challenges too.
-  getAppStats();
+  const {stats,entriesByHabit}=getAppStats();
 
   const unlockedAchievements = getUnlockedMap();
   const completedChallenges = getCompletedChallengesMap();
@@ -43,6 +44,7 @@ export function renderAchievementsView(container) {
       ${natureHeader("Достижения")}
 
       <div class="award-summary"><div class="award-count"><span class="summary-emblem">${uiIcon("trophy")}</span><div><strong data-count="awards">${earnedAchievements.length+passedChallenges.length}</strong><small>Наград в коллекции</small></div></div><div class="award-breakdown"><div><b>${earnedAchievements.length}</b> Особых</div><div><b>${passedChallenges.length}</b> Испытаний</div></div></div>
+      <section class="summit-collection" id="summit-collection"></section>
       <h3 class="section-heading">Особые достижения</h3>
       <div class="award-grid">${achievementCards}</div>
       <h3 class="section-heading">Пройденные испытания</h3>
@@ -62,6 +64,7 @@ export function renderAchievementsView(container) {
   `;
 
   animateCount(container.querySelector("[data-count=awards]"),"awards",earnedAchievements.length+passedChallenges.length);
+  renderSummitCollection(container,stats.historyHabits,entriesByHabit);
   wirePhotoFallback(container);
 
   container.querySelectorAll(".achievement-tile[data-achievement-id]").forEach((tile) => {

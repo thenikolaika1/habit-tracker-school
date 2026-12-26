@@ -2,7 +2,7 @@ import { loadState, saveState } from "../state/storage.js";
 import { getHabits } from "../state/habits.js";
 import { getEntriesByHabit } from "../state/derive.js";
 import { todayParts, monthKey } from "../logic/dateUtils.js";
-import { summitResult } from "../logic/summits.js";
+import { summitResult, recoverPastSummits } from "../logic/summits.js";
 import { buildMountainSvg, setMountainProgress } from "../mountainSvg.js";
 import { summitCardHtml, saveSummitImage } from "./summitCard.js";
 let active=false;
@@ -21,6 +21,7 @@ export function checkSummitCelebration() {
  // release's shown flag so existing users do not get a duplicate animation.
  if(!saveState(next,{requirePersistence:true}))return;
  if(!alreadyShown)showCelebration(result);
+ return true;
 }
 
 function showCelebration(record){
@@ -48,4 +49,12 @@ function showCelebration(record){
  if(matchMedia("(prefers-reduced-motion: reduce)").matches||document.hidden){skip();return;}
  svg.classList.add("world-moving");markerTimer=setTimeout(()=>setMountainProgress(svg,1),300);
  timer=setTimeout(skip,3500);dialog.querySelector("#summit-skip").focus();
+}
+
+export function recoverSummitHistory(){
+ const state=loadState(),habits=getHabits({includeDeleted:true,includeCompleted:true});
+ if(!habits.length)return;
+ const summits=recoverPastSummits(state.meta.summits,habits,getEntriesByHabit(habits),state.meta.firstAscentStart,state.meta.globalPauses);
+ if(Object.keys(summits).length!==Object.keys(state.meta.summits).length)
+  saveState({...state,meta:{...state.meta,summits}},{requirePersistence:true});
 }

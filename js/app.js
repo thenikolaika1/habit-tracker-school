@@ -9,7 +9,7 @@ import { renderChallengesView } from "./views/challengesView.js";
 import { renderSettingsView } from "./views/settingsView.js";
 import { maybeShowMonthRecap } from "./components/monthRecap.js";
 import { startOnboarding, onOnboardingTick } from "./components/onboarding.js";
-import { checkSummitCelebration } from "./components/summitCelebration.js";
+import { checkSummitCelebration, recoverSummitHistory } from "./components/summitCelebration.js";
 import { todayKey } from "./logic/dateUtils.js";
 import { applyTheme } from "./logic/theme.js";
 
@@ -123,14 +123,14 @@ function renderScreen() {
   // day-detail save, anything) brings the current month's mountain to
   // 100%, regardless of which screen is showing. A no-op almost every
   // call (already shown this month, or not yet at 100%).
-  checkSummitCelebration();
+  if(checkSummitCelebration() && route.name==="achievements")queueMicrotask(render);
 }
 
 let lastDay = todayKey();
 function refreshDay() {
   syncLivingWorld();
   const day=todayKey();
-  if(day!==lastDay) {lastDay=day;render();maybeShowMonthRecap();}
+  if(day!==lastDay) {lastDay=day;render();recoverSummitHistory();maybeShowMonthRecap();}
 }
 document.addEventListener("visibilitychange",()=>{syncLivingWorld();if(document.visibilityState==="visible")refreshDay();});
 setInterval(refreshDay,60000);
@@ -139,6 +139,7 @@ subscribe(render);
 
 if (!location.hash) location.hash = "#/progress";
 render();
+recoverSummitHistory();
 
 // Runs once per app boot (not on every re-render) — shows a one-time recap
 // of last month's mountain the first time the app is opened in a new

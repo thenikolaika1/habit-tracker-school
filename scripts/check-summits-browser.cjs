@@ -28,6 +28,21 @@ const server=createServer(async(req,res)=>{try{const file=resolve(root,new URL(r
   assert.equal(await page.locator(".summit-celebration").count(),0);
   await page.locator('.today-item[data-habit-id="h"] button').click();await page.locator('.today-item[data-habit-id="h"] button').click();
   assert.deepEqual((await stored()).meta.summits,snapshot);assert.equal(await page.locator(".summit-celebration").count(),0);
+  await page.locator('.tab-item[href="#/achievements"]').click();
+  await page.locator(".collection-medal.is-earned").waitFor();
+  assert.equal(await page.locator(".collection-medal").count(),12);
+  assert.equal(await page.locator(".collection-medal.is-earned").count(),1);
+  assert.equal(await page.locator(".collection-history-row").count(),1);
+  if(out){await page.locator("#summit-collection").scrollIntoViewIfNeeded();await page.locator("#summit-collection").screenshot({path:join(out,"collection-"+theme+".png")});}
+  await page.locator('.collection-medal[data-month="2026-12"]').click();
+  await page.locator("#collection-download").waitFor();await page.locator(".modal-close").click();
+  await page.clock.setFixedTime(new Date("2027-01-02T12:00:00Z"));await page.reload();
+  const recap=page.locator("#recap-ok");if(await recap.count())await recap.click();
+  await page.locator("#collection-year").selectOption("2026");
+  assert.equal(await page.locator(".collection-medal.is-earned").count(),1);
+  await page.locator("#collection-year").selectOption("2027");
+  assert.equal(await page.locator(".collection-medal.is-earned").count(),0);
+  await page.locator('.tab-item[href="#/progress"]').click();
   await ctx.setOffline(true);await page.reload();await page.locator(".mountain-svg").waitFor();
   assert.deepEqual((await stored()).meta.summits,snapshot);assert.deepEqual(errors,[]);await ctx.close();
   console.log("PASS summit "+theme+": genuine completion, skip/reduced motion, PNG, reload, re-mark, offline, no duplicates");
