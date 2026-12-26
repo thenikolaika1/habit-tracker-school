@@ -43,7 +43,7 @@ async function checkStates(p){
    if(before){const b=await setup(browser,base+"/before/",theme,390,"reduce",1350);
     for(const hour of [6,12,18,23]){
      for(const {p} of [a,b]){await p.clock.setFixedTime(new Date(day(26)+"T"+String(hour).padStart(2,"0")+":00:00Z"));await p.evaluate(async()=> (await import("./js/mountainSvg.js")).syncLivingWorld());}
-     const [afterImage,beforeImage]=await Promise.all([a.p.locator(".immersive-hero").screenshot({animations:"disabled"}),b.p.locator(".immersive-hero").screenshot({animations:"disabled"})]);
+     const [afterImage,beforeImage]=await Promise.all([a.p.locator(".immersive-hero").screenshot({animations:"disabled",mask:[a.p.locator(".stat-pill:last-child .immersive-stat-icon")],maskColor:"#ff00ff"}),b.p.locator(".immersive-hero").screenshot({animations:"disabled",mask:[b.p.locator(".stat-pill:last-child .immersive-stat-icon")],maskColor:"#ff00ff"})]);
      assert.ok(afterImage.equals(beforeImage),"approved hero changed "+theme+" "+hour);
     }
     assert.deepEqual(await state(a.p),await state(b.p),"C+ and stored state");
@@ -59,7 +59,7 @@ async function checkStates(p){
     if(hash==="achievements"){await shot(a.p,"after-"+theme+"-collection","#summit-collection");assert.equal(await a.p.locator(".collection-medal").count(),12);assert.equal(await a.p.locator(".collection-medal.is-earned").count(),2);await a.p.locator(".collection-medal.is-earned").first().click();await shot(a.p,"after-"+theme+"-medal",".modal-sheet");await a.p.locator(".modal-close").click();await a.p.locator(".collection-medal.is-unearned").first().click();await a.p.locator(".summit-medal-holder").waitFor();await a.p.locator(".modal-close").click();}
    }
    await tab(a.p,"habits");await a.p.locator("#add-habit-fab").click();await shot(a.p,"after-"+theme+"-form",".modal-sheet");await a.p.locator(".modal-close").click();
-   assert.deepEqual(a.errors,[]);await a.ctx.close();console.log("PASS "+theme+": 4 hero screenshots byte-identical, exact ratios and states, deadlines, selected/closed month, medals and challenge details");
+   assert.deepEqual(a.errors,[]);await a.ctx.close();console.log("PASS "+theme+": 4 hero screenshots byte-identical except explicitly masked new flame, exact ratios and states, deadlines, selected/closed month, medals and challenge details");
  }
  for(const theme of ["light","dark"])for(const width of [320,375,390,430,768,1280]){
   const {p,ctx,errors}=await setup(browser,base+"/after/",theme,width);

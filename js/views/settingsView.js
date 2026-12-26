@@ -10,7 +10,7 @@ import { startOnboarding } from "../components/onboarding.js";
 import { UNITS, UNIT_ICONS } from "../logic/units.js";
 import { iconTheme, iconUnit, iconBell, iconDownload, iconUpload, iconTrash, iconInfo, iconChevronDown, iconHelp, todayAvatarIcon } from "../illustrations.js";
 
-const APP_VERSION = "3.5.1 · Accessibility & Polish (PWA v68)";
+const APP_VERSION = "3.5.2 · Final Polish (PWA v69)";
 
 function updateSettings(patch) {
   const state = loadState();
@@ -34,7 +34,7 @@ export function renderSettingsView(container) {
       ${natureHeader("Настройки")}
 
       <div class="settings-intro"><span class="settings-emblem">${uiIcon("mountain")}</span><div><strong>Habit Mountain</strong><small>Личный трекер · данные на устройстве</small></div></div>
-      <h2 class="section-heading">Оформление</h2>
+      <div class="settings-layout"><div class="settings-column"><h2 class="section-heading">Оформление</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconTheme()}</span>
         <div class="settings-row-label">
@@ -96,7 +96,7 @@ export function renderSettingsView(container) {
         </button>
       </div>
 
-      <h2 class="section-heading">Данные</h2>
+      </div><div class="settings-column"><h2 class="section-heading">Данные</h2>
       <div class="card settings-row">
         <span class="settings-row-icon">${iconDownload()}</span>
         <div class="settings-row-label">
@@ -143,11 +143,11 @@ export function renderSettingsView(container) {
           <p class="settings-about-credit">Приложение разработано Капустиным Николаем</p>
         </div>
       </div>
-    </section>
+    </div></div></section>
   `;
 
   // Group adjacent setting rows into a single surface.
-  for (const heading of container.querySelectorAll(".settings-view > .section-heading")) {
+  for (const heading of container.querySelectorAll(".settings-column > .section-heading")) {
     const rows=[]; let next=heading.nextElementSibling;
     while(next?.classList.contains("settings-row")) {rows.push(next);next=next.nextElementSibling;}
     if(rows.length) { const group=document.createElement("div"); group.className="settings-group"; heading.after(group); group.append(...rows); }

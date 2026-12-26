@@ -25,6 +25,7 @@ export function renderTabBar(activeHash) {
   return `
     <nav class="tabbar" aria-label="Основная навигация">
       <div class="tabbar-inner" style="--tab-index:${index}">
+        <div class="desktop-nav-brand" aria-hidden="true"><svg viewBox="0 0 38 24" fill="none"><path d="M1 20Q6 20 15 8Q19 2 22 9L26 15Q29 12 32 15L37 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="m20 7 0-5 6 1-6 2" fill="currentColor"/></svg><span>Habit<br>Mountain</span></div>
         <span class="tabbar-indicator" aria-hidden="true"><span></span></span>
         ${TABS.map((tab, i) => `
           <a class="tab-item ${i === index ? "is-active" : ""}" href="${tab.hash}"${i === index ? ' aria-current="page"' : ""}>

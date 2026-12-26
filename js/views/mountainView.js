@@ -125,7 +125,8 @@ function remainingMonthLabel(vm) {
   return "До вершины — "+days+" "+word;
 }
 function ascentStatIcon(kind) {
-  if(kind==="star"||kind==="flame")return uiIcon(kind,"immersive-stat-icon");
+  if(kind==="star")return uiIcon(kind,"immersive-stat-icon");
+  if(kind==="flame")return `<svg class="immersive-stat-icon ascent-flame" viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12.3 2.4c.6 3.6 4.8 5.7 5.9 9 .6-.6 1-1.4 1.2-2.2 1.5 2 2.1 4.3 1.4 6.6-1 3.7-4.2 5.8-8.2 5.8-4.6 0-8.6-2.9-8.6-7.4 0-2.7 1.5-5.2 3.9-7.5-.1 2.5.8 3.5 2 4.1.1-3.6 2.4-5.1 2.4-8.4Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.7 12.1c.1 1.7 2.8 2.7 2.8 5 0 1.8-1.5 3-3.3 3-2.1 0-3.6-1.4-3.6-3.2 0-1.4.8-2.6 1.9-3.8.1 1 .5 1.7 1.1 2 .3-1.1.8-1.9 1.1-3Z" fill="currentColor"/></svg>`;
   return `<svg class="immersive-stat-icon" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M15 29C4 25 1 15 7 5M17 29C28 25 31 15 25 5M11 28l5 2 5-2"/></g><g><path d="M7 8Q1 6 5 1Q10 2 7 8ZM6 13Q0 13 1 7Q6 7 6 13ZM7 19Q0 19 1 13Q7 13 7 19ZM10 25Q3 25 3 19Q9 19 10 25ZM8 13Q14 8 12 5Q7 7 8 13ZM9 19Q14 15 12 11Q8 13 9 19ZM13 25Q17 19 13 17Q10 20 13 25Z"/><path transform="translate(32 0) scale(-1 1)" d="M7 8Q1 6 5 1Q10 2 7 8ZM6 13Q0 13 1 7Q6 7 6 13ZM7 19Q0 19 1 13Q7 13 7 19ZM10 25Q3 25 3 19Q9 19 10 25ZM8 13Q14 8 12 5Q7 7 8 13ZM9 19Q14 15 12 11Q8 13 9 19ZM13 25Q17 19 13 17Q10 20 13 25Z"/></g></svg>`;
 }
 
@@ -134,7 +135,7 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
 
   container.innerHTML = `
     <section class="view progress-view">
-      <div class="mountain-wrap immersive-hero">
+      <div class="progress-desktop-top"><div class="progress-hero-slot"><div class="mountain-wrap immersive-hero">
         ${buildImmersiveMountainSvg(viewedData.overallProgress)}
         <header class="ridge-top"><b><svg viewBox="0 0 38 20" aria-hidden="true"><path d="M2 16Q9 12 15 5Q18 2 21 6L26 11 29 9 36 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Habit Mountain</b>${pickerButton("progress-month-picker","Выбрать месяц","month-select")}</header>
         <div class="immersive-copy">
@@ -143,12 +144,13 @@ function renderFreshMountainView(container, stats, tKey, vm, viewedData) {
           <div class="immersive-status"><span class="world-caption"></span><span aria-hidden="true" class="immersive-separator">•</span><span id="immersive-days">${remainingMonthLabel(vm)}</span></div>
         </div>
         <div class="stats-row">${[[viewedData.monthPoints,"Очки","stat-points","laurel"],[viewedData.perfectDaysCount,"Идеальных дней","stat-streak","star"],[viewedData.series,"Дней подряд","stat-series","flame"]].map(([n,label,id,kind])=>`<div class="stat-pill">${ascentStatIcon(kind)}<div class="stat-value" id="${id}">${n}</div><div class="stat-label">${label}</div></div>`).join("")}</div>
-      </div>
-      <div class="section-line"><h2 class="section-heading">Сегодня</h2><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
+      </div></div>
+      <div class="progress-today"><div class="section-line"><h2 class="section-heading">Сегодня</h2><b id="today-count"></b></div><div class="daily-track" id="today-bar" role="progressbar" aria-label="Выполнение за сегодня" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div id="pause-banner"></div>
       <div id="today-section">${stats.activeHabits.length ? todayListHtml(stats,tKey) : emptyTodayHtml(stats.historyHabits.length>0||getFlexHabits().length>0)}</div>
+      </div></div>
       <div id="smart-flex-section"></div>
-      <div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
-      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div>
+      <div class="progress-desktop-bottom"><div class="progress-calendar" id="progress-calendar-section">${progressCalendarHtml(viewedData.monthStats,vm.year,vm.month)}</div>
+      <div id="progress-habits-summary-section">${renderAllHabitsMonthSummary(stats.historyPerHabit,vm.year,vm.month,flexContext(loadState()))}</div></div>
     </section>
   `;
 

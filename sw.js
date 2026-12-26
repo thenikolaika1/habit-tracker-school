@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "habit-tracker-school-v";
-const CACHE_NAME = `${CACHE_PREFIX}68`;
+const CACHE_NAME = `${CACHE_PREFIX}69`;
 
 const APP_SHELL = [
   "./",
@@ -18,6 +18,7 @@ const APP_SHELL = [
   "./css/month-year-picker.css",
   "./css/smart-habits.css",
   "./css/premium-experience.css",
+  "./css/final-polish.css",
   "./js/app.js",
   "./js/illustrations.js",
   "./js/uiIcons.js",

@@ -1,4 +1,4 @@
-/* v68 regression: test the actual application with isolated synthetic data.
+/* v68/v69 responsive regression: test the actual application with isolated synthetic data.
  * BEFORE_ROOT=/path/to/v67 CHROMIUM_PATH=/path/to/chromium
  * SCREENSHOT_DIR=... optional. IMPECCABLE=path to original launcher optional.
  */
@@ -72,12 +72,12 @@ async function detector(url,screen,theme){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--remote-debugging-port="+(process.env.DETECTOR_PORT||"19268")]});
  try{
  for(const theme of ["light","dark"]){
-  if(before&&!process.env.DETECT_ONLY){const {p,ctx,errors}=await setup(browser,base+"/before/",theme,390);
-   for(const screen of Object.keys(screens)){await tab(p,screen);await p.waitForTimeout(300);await shot(p,"before-"+theme+"-"+screen);}
-   await tab(p,"progress");await p.locator("#progress-calendar-section").scrollIntoViewIfNeeded();await shot(p,"before-"+theme+"-calendar");
+  if(before&&!process.env.DETECT_ONLY){for(const beforeWidth of [390,1280]){const {p,ctx,errors}=await setup(browser,base+"/before/",theme,beforeWidth);
+   for(const screen of Object.keys(screens)){await tab(p,screen);await p.waitForTimeout(300);await shot(p,"before-"+theme+"-"+beforeWidth+"-"+screen);}
+   await tab(p,"progress");await p.locator("#progress-calendar-section").scrollIntoViewIfNeeded();await shot(p,"before-"+theme+"-"+beforeWidth+"-calendar");
    await tab(p,"habits");console.log("BEFORE contrast search",theme,await contrast(p,"#habit-search","::placeholder"));
-   assert.deepEqual(errors,[]);await ctx.close();}
-  for(const [width,height] of (process.env.DETECT_ONLY?[[390,844]]:process.env.TOAST_ONLY?[[320,844]]:[[320,844],[375,844],[390,844],[430,844],[768,900],[1280,900],[844,390]])){
+   assert.deepEqual(errors,[]);await ctx.close();}}
+  for(const [width,height] of (process.env.DETECT_ONLY?[[390,844],[1280,900]]:process.env.DESKTOP_ONLY?[[1280,900]]:process.env.TOAST_ONLY?[[320,844]]:[[320,844],[375,844],[390,844],[430,844],[768,900],[1024,768],[1280,900],[1440,900],[1920,1080],[844,390]])){
    const {p,ctx,errors}=await setup(browser,base+"/after/",theme,width,height);
    for(const screen of Object.keys(screens)){
     await tab(p,screen);const m=await sizes(p);
@@ -85,7 +85,18 @@ async function detector(url,screen,theme){
     assert.ok(m.headings.every((v,i)=>i===0?v===1:v<=m.headings[i-1]+1),JSON.stringify({screen,headings:m.headings}));
     assert.ok(m.nav.every(n=>n.fits&&n.font>=10&&n.w>=44&&n.h>=44),JSON.stringify(m.nav));
     assert.deepEqual(m.overflow,[],theme+" "+width+" "+screen+" internal text");
-    if(screen==="settings")assert.ok(m.toggle>=44);
+    if(screen==="settings"){assert.ok(m.toggle>=44);assert.ok(await p.locator(".settings-group").count()>=6,"grouped settings");}
+    if(width>=1024&&height>=720&&screen==="habits"){
+      const pos=await p.locator(".habits-suggestions").evaluate(e=>getComputedStyle(e).position);assert.equal(pos,"sticky");
+      await p.locator("#view-container").evaluate(e=>e.scrollTop=300);
+      const stickyTop=await p.locator(".habits-suggestions").evaluate(e=>e.getBoundingClientRect().top);
+      assert.ok(stickyTop>=23&&stickyTop<=25,"preset sidebar stays in view "+stickyTop);
+      await p.locator("#view-container").evaluate(e=>e.scrollTop=0);
+    }
+    if(width>=1024){const d=await p.evaluate(()=>{const n=document.querySelector(".tabbar"),v=document.querySelector("#view-container"),first=n.querySelector(".tab-item"),last=n.querySelector(".tab-item:last-child");return {rail:n.getBoundingClientRect().width,main:v.clientWidth,first:first.getBoundingClientRect().y,last:last.getBoundingClientRect().y}});assert.ok(d.rail>=170&&d.main>=780&&d.last>d.first+150,JSON.stringify(d));}
+    if(width>=768){const group={progress:".progress-desktop-top",habits:".habits-layout",challenges:".challenge-list",achievements:".achievements-layout",settings:".settings-layout"}[screen];assert.ok(await p.locator(group).evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===2),"two responsive columns "+screen);}
+    if(screen==="challenges"){const cards=p.locator(".challenge-card");assert.equal(await cards.count(),5);assert.ok(await cards.evaluateAll(es=>es.every(e=>{const art=e.querySelector(".challenge-card-art").getBoundingClientRect();return e.getAttribute("role")==="button"&&e.querySelector(".challenge-more")&&e.querySelector('[role="progressbar"]')&&Math.abs(art.width-art.height)<=2;})),"artwork ratio and card semantics");}
+
     if(screen==="progress")assert.ok(Math.min(...m.cells)>=36,JSON.stringify(m.cells));
     if(width===320&&screen==="habits"){
       await p.evaluate(async()=> (await import("./js/components/toast.js")).showToast("Испытание пройдено: Разгон","medal"));
@@ -96,11 +107,11 @@ async function detector(url,screen,theme){
       await shot(p,"toast-"+theme+"-320");
       await p.keyboard.press("Escape");await p.locator(".app-toast.is-visible").waitFor({state:"hidden"});
     }
-    if(width===390||width===320||width===1280){await p.waitForTimeout(300);await shot(p,"after-"+theme+"-"+width+"-"+screen);}
-    if(width===390){
+    if([320,390,768,1024,1280,1440,1920].includes(width)){await p.waitForTimeout(300);await shot(p,"after-"+theme+"-"+width+"-"+screen);}
+    if(width===390||process.env.DETECT_ONLY&&width>=1024){
      if(screen==="progress"){
       let c=await contrast(p,".calendar-day.is-future .calendar-day-value");console.log("AFTER future contrast",theme,c);assert.ok(c.ratio>=4.5);
-      await p.locator("#progress-calendar-section").scrollIntoViewIfNeeded();await shot(p,"after-"+theme+"-calendar");
+      await p.locator("#progress-calendar-section").scrollIntoViewIfNeeded();await shot(p,"after-"+theme+"-"+width+"-calendar");
       const day=p.locator('.calendar-day[data-date-key="2026-12-27"]');await day.focus();await p.keyboard.press("Enter");
       await p.locator(".modal-sheet").waitFor();assert.equal(await p.locator("#app").evaluate(e=>e.inert),true);
       for(let n=0;n<8;n++){await p.keyboard.press("Tab");assert.ok(await p.evaluate(()=>!!document.activeElement.closest(".modal-sheet")));}
@@ -119,18 +130,18 @@ async function detector(url,screen,theme){
       const unit=p.locator("#default-unit-trigger");await unit.focus();await p.keyboard.press("ArrowDown");assert.ok(await p.evaluate(()=>document.activeElement.getAttribute("role")==="option"));
       await p.keyboard.press("ArrowDown");await p.keyboard.press("Escape");assert.ok(await unit.evaluate(e=>document.activeElement===e));assert.equal(await unit.getAttribute("aria-expanded"),"false");
      }
-     await detector(base,screen,theme);
+     await detector(base,screen,theme+"-"+width);
     }
    }
    assert.deepEqual(errors,[]);console.log("PASS five screens",theme,width,height);await ctx.close();
   }
-  if(process.env.DETECT_ONLY||process.env.TOAST_ONLY)continue;
+  if(process.env.DETECT_ONLY||process.env.DESKTOP_ONLY||process.env.TOAST_ONLY)continue;
   const {p,ctx,errors}=await setup(browser,base+"/after/",theme,320,844,true);
   for(const screen of ["progress","habits"]){await tab(p,screen);const m=await sizes(p);assert.ok(m.root<=m.client+1&&m.doc<=m.viewport+1);assert.deepEqual(m.overflow,[]);if(screen==="progress"){await p.locator(".month-habits-summary-list").scrollIntoViewIfNeeded();await shot(p,"stress-"+theme+"-summary");}else await shot(p,"stress-"+theme+"-habits");}
   assert.deepEqual(errors,[]);await ctx.close();console.log("PASS long names/large values",theme);
  }
  if(process.env.IMPECCABLE){
-  let log="";const code=await new Promise(r=>{let c=spawn("sh",[process.env.IMPECCABLE,"measure","align",base+"/after/?fixture=1&theme=light#/progress","--viewport","390x844","--selector",".progress-calendar","--json"],{cwd:root,env:process.env});c.stdout.on("data",d=>log+=d);c.stderr.on("data",d=>log+=d);c.on("exit",r);});console.log("alignment",code,log.slice(0,1800));
+  let log="";const code=await new Promise(r=>{let c=spawn("sh",[process.env.IMPECCABLE,"measure","align",base+"/after/?fixture=1&theme=light#/challenges","--viewport","1280x900","--selector",".challenge-list","--json"],{cwd:root,env:process.env});c.stdout.on("data",d=>log+=d);c.stderr.on("data",d=>log+=d);c.on("exit",r);});console.log("alignment",code,log.slice(0,1800));
  }
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

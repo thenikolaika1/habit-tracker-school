@@ -44,23 +44,23 @@ export function renderHabitsView(container) {
   const finished = allHabits.filter(completedOn).sort((a, b) => completedOn(b).localeCompare(completedOn(a)));
 
   container.innerHTML = `
-    <section class="view">
+    <section class="view habits-view">
       ${natureHeader("Привычки")}
+      <div class="habits-layout"><div class="habits-primary"><div class="habits-toolbar">
 
       <div class="field habit-search-field">
         ${iconSearch()}
         <input type="search" id="habit-search" aria-label="Найти привычку" placeholder="Найти привычку" />
-      </div>
+      </div><button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">${uiIcon("plus")}<span class="desktop-add-label">Добавить привычку</span></button></div>
 
       ${pause.active ? '<div class="pause-banner">'+uiIcon("pause")+'<div><strong>Глобальная пауза</strong><small>Серии сохранены</small></div><a href="#/settings">Настройки</a></div>' : ""}
       <div id="habits-list-section">${habits.length === 0 ? emptyStateHtml(finished.length > 0) : habitsListHtml(habits)}</div>
 
       ${finished.length > 0 ? completedHabitsHtml(finished, completedOpen) : ""}
 
-      <h2 class="section-heading">Популярные привычки</h2>
-      <div class="popular-habits-row">${popularHabitsHtml()}</div>
+      </div><aside class="habits-suggestions" aria-labelledby="popular-heading"><h2 id="popular-heading" class="section-heading">Популярные привычки</h2>
+      <div class="popular-habits-row">${popularHabitsHtml()}</div></aside></div>
     </section>
-    <button type="button" class="fab" id="add-habit-fab" aria-label="Добавить привычку">${uiIcon("plus")}</button>
   `;
 
   wireHabitsList(container);

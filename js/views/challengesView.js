@@ -29,10 +29,10 @@ export function renderChallengesView(container) {
     .sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]);
 
   container.innerHTML = `
-    <section class="view">
+    <section class="view challenges-view">
       ${natureHeader("Испытания", `Испытания за ${monthLabel(t.year, t.month)} · обновляются 1-го числа`)}
 
-      <div class="expedition-summary"><div class="summary-emblem">${uiIcon("medal")}</div><div><strong data-count="challenges">${active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length} из ${active.length}</strong><small>Испытаний месяца пройдено</small></div><div class="summary-track" aria-hidden="true"><span style="width:${100*active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length/active.length}%"></span></div></div>
+      <div class="expedition-summary"><div class="summary-emblem">${uiIcon("medal")}</div><div class="expedition-count"><small>Испытаний месяца пройдено</small><strong data-count="challenges">${active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length} из ${active.length}</strong></div><div class="expedition-meter"><span class="expedition-meter-caption">Выполнение испытаний</span><div class="summary-track" role="progressbar" aria-label="Испытаний месяца пройдено" aria-valuemin="0" aria-valuemax="${active.length}" aria-valuenow="${active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length}"><span style="width:${100*active.filter(c=>isChallengeDoneThisMonth(c.id,currentMonthKey)).length/active.length}%"></span></div></div></div>
       <div class="challenge-list">
         ${active.map((c) => challengeCardHtml(c, isChallengeDoneThisMonth(c.id, currentMonthKey), monthStats, currentMonthKey)).join("")}
       </div>
@@ -66,10 +66,11 @@ function challengeCardHtml(challenge, done, monthStats, activeMonthKey) {
     <div class="challenge-card media-card expedition-card ${done ? "is-done" : ""}" data-challenge-id="${challenge.id}" role="button" tabindex="0">
       <div class="challenge-card-art" aria-hidden="true">${challengeHeroForId(challenge.id, getMedalForChallenge(challenge.id, activeMonthKey))}</div>
       <div class="challenge-main">
-        <div class="challenge-top"><span class="difficulty-label ${diff.className}"><span></span>${diff.label}</span>${done ? '<span class="challenge-earned">'+uiIcon("check")+' Пройдено</span>' : uiIcon("chevron")}</div>
+        <div class="challenge-top"><span class="difficulty-label ${diff.className}"><span class="difficulty-mark" aria-hidden="true"><i></i><i></i><i></i></span>${diff.label}</span>${done ? '<span class="challenge-earned">'+uiIcon("check")+' Пройдено</span>' : '<span class="challenge-state">'+(pctLabel>0?"В процессе":"Не начато")+'</span>'}</div>
         <div class="media-card-title">${challenge.title}</div>
         <div class="media-card-meta">${challenge.description}</div>
-        <div class="challenge-progress"><div class="summary-track" role="progressbar" aria-label="Прогресс испытания" aria-valuenow="${pctLabel}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pctLabel}%"></span></div><b>${pctLabel}%</b></div><small class="challenge-deadline">${done?"Условие выполнено":`До ${daysInMonth(Number(activeMonthKey.slice(0,4)),Number(activeMonthKey.slice(5))-1)}.${activeMonthKey.slice(5)}`}</small>
+        <div class="challenge-progress"><div class="summary-track" role="progressbar" aria-label="Прогресс испытания" aria-valuenow="${pctLabel}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pctLabel}%"></span></div><b>${pctLabel}%</b></div>
+        <div class="challenge-footer"><small class="challenge-deadline">${done?"Условие выполнено":`До ${daysInMonth(Number(activeMonthKey.slice(0,4)),Number(activeMonthKey.slice(5))-1)}.${activeMonthKey.slice(5)}`}</small><span class="challenge-more">Подробнее ${uiIcon("chevron")}</span></div>
       </div>
     </div>`;
 }

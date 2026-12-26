@@ -40,11 +40,11 @@ export function renderAchievementsView(container) {
   const unfinishedCards = unfinishedChallenges.map((c) => incompleteCardHtml(c, incompleteChallenges[c.id])).join("");
 
   container.innerHTML = `
-    <section class="view">
+    <section class="view achievements-view">
       ${natureHeader("Достижения")}
 
       <div class="award-summary"><div class="award-count"><span class="summary-emblem">${uiIcon("trophy")}</span><div><strong data-count="awards">${earnedAchievements.length+passedChallenges.length}</strong><small>Наград в коллекции</small></div></div><div class="award-breakdown"><div><b>${earnedAchievements.length}</b> Особых</div><div><b>${passedChallenges.length}</b> Испытаний</div></div></div>
-      <section class="summit-collection" id="summit-collection"></section>
+      <div class="achievements-layout"><section class="summit-collection" id="summit-collection"></section><div class="achievements-other">
       <h2 class="section-heading">Особые достижения</h2>
       <div class="award-grid">${achievementCards}</div>
       <h2 class="section-heading">Пройденные испытания</h2>
@@ -60,7 +60,7 @@ export function renderAchievementsView(container) {
              <div class="achievements-grid">${unfinishedCards}</div>`
           : ""
       }
-    </section>
+    </div></div></section>
   `;
 
   animateCount(container.querySelector("[data-count=awards]"),"awards",earnedAchievements.length+passedChallenges.length);
